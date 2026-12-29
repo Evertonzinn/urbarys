@@ -146,7 +146,7 @@
 </style>
 </head>
 <body><div class="app">
-<header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">🏙️ <b id="cityLevel">Nível 1 · Vila</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">💵 Dólares <b id="gameDollars">0</b></div><div class="stat">💎 Cristais <b id="premiumBalance">0</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
+<header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">🏙️ <b id="cityLevel">Nível 1 · Vila</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">🚦 Fluidez <b id="trafficFlow">100%</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">💵 Dólares <b id="gameDollars">0</b></div><div class="stat">💎 Cristais <b id="premiumBalance">0</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
 <main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><button class="progress-trigger" type="button" id="progressOpen">🎯 Missões <strong id="missionsCount"></strong></button><button type="button" class="civic-trigger" id="civicOpen">🏛️ Prefeitura <strong id="civicCount"></strong></button><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
  <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><div class="drawer-actions"><button class="production-open" id="economyOpen" type="button">📦 Produção</button><button class="secondary" id="pause">⏸ Pausar</button><button class="secondary" id="reset">Nova cidade</button></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
@@ -546,7 +546,7 @@ function resolveCivic(id,choice){
 function renderCivic(){
  const c=state.civic,open=c.requests.find(x=>x.status==='open');
  $('#civicCount').textContent=open||state.fireEvents.active?'● 1':'';
- const metric=stats(),coverageText=Object.entries(metric.civicCoverage).map(([key,v])=>'<span>'+CIVIC_SERVICES[key].name+': '+v.percent+'%</span>').join('');
+ const metric=stats(),coverageText='<span>🚦 Fluidez: '+metric.traffic.flow+'%</span>'+Object.entries(metric.civicCoverage).map(([key,v])=>'<span>'+CIVIC_SERVICES[key].name+': '+v.percent+'%</span>').join('');
  let html='<div class="civic-balance"><span>Nível '+metric.cityLevel.level+' · '+metric.cityLevel.name+'</span>'+coverageText+'<span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Caixa municipal: '+state.money.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
  const incident=state.fireEvents.active;
  if(incident){const station=respondingStation(incident.x,incident.y);
@@ -658,15 +658,16 @@ function coverage(){
 function stats(){
  const c=coverage();let roads=0,homes=0,towers=0,shops=0,parks=0,activeHomes=0,activeTowers=0,activeShops=0;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=state.grid[y][x],id=y*N+x;if(a==='road')roads++;if(a==='house'){homes++;if(c.operational.has(id))activeHomes+=residenceCapacity(x,y);}if(a==='tower'){towers++;if(c.operational.has(id))activeTowers++;}if(a==='shop'){shops++;if(c.operational.has(id))activeShops++;}if(a==='park')parks++;}
+ const traffic=trafficPlanner?trafficPlanner.trafficReport(state.grid):{congestion:0,flow:100};
  const housing=activeHomes+activeTowers*30,civicCoverage=civicServiceCoverage(),jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1;
- const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16+((state.civic?.approval??70)-70)*.12+(civicCoverage.police.percent+civicCoverage.school.percent+civicCoverage.hospital.percent+civicCoverage.fire.percent-400)*.045)));
+ const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16+((state.civic?.approval??70)-70)*.12+(civicCoverage.police.percent+civicCoverage.school.percent+civicCoverage.hospital.percent+civicCoverage.fire.percent-400)*.045-traffic.congestion*.08)));
  const population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70);
  const utilityCosts=Object.keys(UTILITIES).reduce((v,k)=>v+c.sites[k].length*UTILITIES[k].upkeep,0);
  const civicCosts=Object.entries(CIVIC_SERVICES).reduce((sum,[k,v])=>sum+civicCoverage[k].stations*v.upkeep,0);
  const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts+civicCosts+buildingSites('factory').length*16+buildingSites('workshop').length*12;
- return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational,civicCoverage,cityLevel:cityLevel(population)};
+ return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational,civicCoverage,cityLevel:cityLevel(population),traffic};
 }
-function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')||state.fireEvents.active?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
+function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#trafficFlow').textContent=s.traffic.flow+'%';$('#trafficFlow').style.color=s.traffic.congestion>=60?'#ff9a91':s.traffic.congestion>=30?'#f3d28a':'#b5e6c5';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')||state.fireEvents.active?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
 let w=0,h=0,dpr=1;const touches=new Map();let pinchDistance=0;function resize(){const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}new ResizeObserver(resize).observe(stage);
 function project(x,y){const a=20*zoom,b=10*zoom;return {x:ox+(x-y)*a,y:oy+(x+y)*b};}
 function unproject(px,py){const a=20*zoom,b=10*zoom,u=(px-ox)/a,v=(py-oy)/b;return {x:Math.floor((u+v)/2),y:Math.floor((v-u)/2)};}
@@ -786,16 +787,16 @@ function decor(x,y){
 }
 
 // A mesma malha de rotas é usada nas visualizações 2D e 3D.
-let trafficPlanner=null,traffic2DKey='',traffic2DRoutes=[];
+let trafficPlanner=null,traffic2DKey='',traffic2DRoutes=[],traffic2DLast=0;
 import('./traffic-routing.js').then(mod=>{trafficPlanner=mod;traffic2DKey='';}).catch(err=>console.warn('Rotas indisponíveis',err));
 function drawTraffic2D(){
  if(!trafficPlanner)return;
  const incident=state.fireEvents?.active,incidentKey=incident?incident.x+','+incident.y:'';
  const key=state.grid.map(row=>row.map(t=>t||'.').join(',')).join('|')+'|'+incidentKey;
- if(key!==traffic2DKey){traffic2DKey=key;traffic2DRoutes=trafficPlanner.planTraffic(state.grid,incident);}
- const t=performance.now()/1000;
+ if(key!==traffic2DKey){traffic2DKey=key;traffic2DRoutes=trafficPlanner.planTraffic(state.grid,incident).map(route=>({...route,runtime:{}}));traffic2DLast=0;}
+ const t=performance.now()/1000,dt=traffic2DLast?Math.min(.1,t-traffic2DLast):0;traffic2DLast=t;
  for(const route of traffic2DRoutes){
-  const pos=trafficPlanner.positionOnRoute(route,t);
+  const pos=trafficPlanner.advanceTraffic(route,route.runtime,dt,t,state.grid);
   if(!pos)continue;
   const center=project(pos.x,pos.y),x=center.x,y=center.y+10*zoom;
   const pedestrian=route.kind==='pedestrian';
@@ -840,6 +841,17 @@ function drawRoadNetwork(){
  // Isoladas: indicação de acesso em vez de inventar um cruzamento.
  for(const [x,y] of roads)if(!roadNeighbors(x,y).some(Boolean)){
   const c=center(x,y);line(c.x-5*zoom,c.y-2.5*zoom,c.x+5*zoom,c.y+2.5*zoom,'#f1dca7',1.1*zoom,[2.5*zoom,3*zoom]);
+ }
+ // Semáforos apenas nos cruzamentos de três ou mais vias.
+ if(trafficPlanner)for(const [tx,ty] of roads)if(trafficPlanner.hasSignal(state.grid,tx,ty)){
+  const p=center(tx,ty),s=zoom,clock=performance.now()/1000;
+  const x=p.x+10*s,y=p.y-4*s;
+  line(x,y+5*s,x,y-9*s,'#53646b',1.45*s);
+  ctx.save();ctx.fillStyle='#1b3440';ctx.fillRect(x-3*s,y-11*s,6*s,9*s);
+  const green=trafficPlanner.signalGreen(state.grid,tx,ty,'x',clock);
+  ctx.fillStyle=green?'#50cf87':'#ee6763';ctx.beginPath();ctx.arc(x,y-8.5*s,1.45*s,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=green?'#ee6763':'#50cf87';ctx.beginPath();ctx.arc(x,y-4.6*s,1.45*s,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  }
  for(let i=0;i<roads.length;i+=5){
   const [x,y]=roads[i],p=center(x,y),s=zoom,px=p.x+10*s,py=p.y-8*s;
