@@ -15,12 +15,61 @@
 .tool{transition:background .15s,border-color .15s,transform .15s}.tool:active{transform:translateY(1px)}
 @media(max-width:650px){.hint{max-width:175px}.controls{top:8px}.controls button{padding:8px}}
 .tool[data-tool=power],.tool[data-tool=water],.tool[data-tool=sewage]{min-width:140px}
+
+/* URBARYS v0.6 — game HUD adaptativo */
+.top{flex-wrap:nowrap;min-height:70px;gap:14px}.brand{flex-shrink:0}.stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;min-width:0}.stat{white-space:nowrap;flex:0 0 auto}
+.build-menu{position:relative;z-index:5;background:#122c39;box-shadow:0 -5px 26px #0006;border-top:1px solid #365663}
+.build-head{display:flex;align-items:center;gap:12px;padding:9px 14px 7px;justify-content:space-between}
+.build-title{font-weight:800;font-size:13px;color:#f1f8fa;white-space:nowrap}.build-choice{font-size:11px;color:#aac7cd;font-weight:500}
+.categories{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:0 12px 10px}
+.categories::-webkit-scrollbar{display:none}
+.category{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap;padding:10px 16px;background:#1c3f4c;border:1px solid #426471;border-radius:13px;color:#c6dce0;font-size:13px;font-weight:700}
+.category[aria-pressed="true"]{border-color:#f1bf67;background:#394e49;color:#ffe0a0}
+.tool-list{display:flex;gap:8px;padding:0 12px 10px;overflow-x:auto;scrollbar-width:thin;max-height:96px;transition:max-height .2s,padding .2s}
+.build-menu:not(.open) .tool-list{max-height:0;overflow:hidden;padding-top:0;padding-bottom:0}
+.tool-list .tool{min-width:146px;min-height:61px}
+.tool-list .tool[hidden]{display:none!important}
+.tool-list .tool strong{font-size:14px}.tool-list .tool small{font-size:11px}
+.menu-toggle{border:1px solid #4f6d74;border-radius:10px;background:#234655;color:#fff;padding:7px 11px;min-height:35px;font-weight:750}
+.footer{min-height:44px}
+@media(max-width:700px){
+ .top{padding:8px 10px;gap:8px;align-items:center;min-height:58px}
+ .brand{font-size:16px}.brand small{font-size:8px;letter-spacing:1px}
+ .stats{gap:5px}.stat{padding:5px 8px;border-radius:9px;font-size:10px}.stat b{font-size:12px}
+ .build-head{padding:7px 10px 6px}.build-title{font-size:12px}
+ .categories{padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
+ .category{min-height:49px;flex:1 0 auto;padding:8px 12px;flex-direction:column;gap:1px;font-size:11px}
+ .category .category-icon{font-size:18px}
+ .build-menu{padding-bottom:0}
+ .build-menu.open .tool-list{max-height:172px}
+ .tool-list{padding:0 8px 0;gap:7px}.build-menu.open .tool-list{padding-bottom:10px}
+ .tool-list .tool{min-width:136px;min-height:65px}
+ .footer{min-height:37px;padding:6px 10px;font-size:10px}
+ .footer .secondary{padding:7px 8px;font-size:11px}
+ .hint{top:8px;left:8px;max-width:165px;font-size:10px;padding:8px 10px}
+ .hint #help{display:none}.hint strong{font-size:10px}
+ .controls{top:8px;right:8px}
+ .toast{bottom:12px}
+}
+@media(max-width:390px){.brand small{display:none}.category{padding:7px 9px}.build-choice{display:none}}
+
 </style>
 </head>
 <body><div class="app">
 <header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
 <main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="controls"><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
-<nav class="toolbar" aria-label="Ferramentas de construção"><button class="tool active" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></nav>
+<nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
+ <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
+ <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
+ <div class="categories" role="group" aria-label="Categorias">
+ <button class="category" type="button" data-category-tab="vias" aria-pressed="true"><span class="category-icon">🛣️</span>Vias</button>
+ <button class="category" type="button" data-category-tab="moradias" aria-pressed="false"><span class="category-icon">🏘️</span>Moradias</button>
+ <button class="category" type="button" data-category-tab="comercio" aria-pressed="false"><span class="category-icon">🏪</span>Comércio</button>
+ <button class="category" type="button" data-category-tab="servicos" aria-pressed="false"><span class="category-icon">⚡</span>Serviços</button>
+ <button class="category" type="button" data-category-tab="lazer" aria-pressed="false"><span class="category-icon">🌳</span>Lazer</button>
+ <button class="category" type="button" data-category-tab="acoes" aria-pressed="false"><span class="category-icon">🛠️</span>Ações</button>
+ </div>
+ </nav>
 <footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"><button class="secondary" id="pause">⏸ Pausar</button> <button class="secondary" id="reset">Nova cidade</button></div></footer>
 </div>
 <script>
@@ -123,13 +172,6 @@ function facadeWindow(cx,gy,ix,iy,side,lit,s){
 
 function assetStructure(x,y,t){
  const p=project(x,y),s=zoom,cx=p.x,base=p.y+18*s;
- if(t==='road'){
-  const links=roadNeighbors(x,y),count=links.filter(Boolean).length;
-  let sprite=count>=4?'cross':count===3?'junction':count===2?(links[0]&&links[2]||links[1]&&links[3]?'straight':'corner'):count===1?'end':'straight';
-  // A reflexão ajusta a orientação visual; a rede lógica continua independente da arte.
-  const mirrorX=(links[1]||links[2])?1:-1;
-  return spriteDraw(sprite,cx,base+4*s,42*s,undefined,mirrorX,1);
- }
  let id;
  const variant=(x*31+y*17+x*y)%3;
  if(t==='house')id='house'+variant;
@@ -219,10 +261,40 @@ function decor(x,y){
  const p=project(x,y),s=zoom,id='tree'+((x*7+y*13)%3);
  if(!spriteDraw(id,p.x,p.y+19*s,25*s))tree(p.x+(n===0?-7:6)*s,p.y+9*s,s*.43);
 }
+
+function drawRoadNetwork(){
+ // Rede asfáltica desenhada de centro a centro sobre a mesma malha 22x22.
+ // Isso garante encaixe real para todas as 16 combinações de vizinhança.
+ const roads=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(state.grid[y][x]==='road')roads.push([x,y]);
+ const center=(x,y)=>{const p=project(x,y);return {x:p.x,y:p.y+10*zoom};};
+ const segments=[];
+ for(const [x,y] of roads){
+  const here=center(x,y);
+  for(const [dx,dy] of [[1,0],[0,1]]){
+   if(state.grid[y+dy]?.[x+dx]!=='road')continue;
+   segments.push([here,center(x+dx,y+dy)]);
+  }
+ }
+ // Passe único para calçadas, outro para pavimento e outro para pintura:
+ // não há bordas internas nas emendas das peças.
+ for(const [x,y] of roads){const c=center(x,y);ctx.beginPath();ctx.ellipse(c.x,c.y,9.2*zoom,5.5*zoom,0,0,Math.PI*2);ctx.fillStyle='#a6b5ad';ctx.fill();}
+ for(const [a,b] of segments)line(a.x,a.y,b.x,b.y,'#a6b5ad',17.4*zoom);
+ for(const [a,b] of segments)line(a.x,a.y,b.x,b.y,'#354b54',13*zoom);
+ for(const [x,y] of roads){const c=center(x,y);ctx.beginPath();ctx.ellipse(c.x,c.y,7.4*zoom,4.4*zoom,0,0,Math.PI*2);ctx.fillStyle='#354b54';ctx.fill();}
+ for(const [a,b] of segments){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  // Pequenas marcas centrais sem prolongar pintura pela interseção.
+  line(a.x+dx*.27,a.y+dy*.27,a.x+dx*.73,a.y+dy*.73,'#efe2b9',1.1*zoom,[3.2*zoom,4.5*zoom]);
+ }
+ // Isoladas: indicação de acesso em vez de inventar um cruzamento.
+ for(const [x,y] of roads)if(!roadNeighbors(x,y).some(Boolean)){
+  const c=center(x,y);line(c.x-5*zoom,c.y-2.5*zoom,c.x+5*zoom,c.y+2.5*zoom,'#f1dca7',1.1*zoom,[2.5*zoom,3*zoom]);
+ }
+}
 function draw(){
  if(!w||!h)return;ctx.clearRect(0,0,w,h);ctx.save();
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)diamond(x,y,(x+y)%2?'#4c936e':'#559c73','#6aaa83');
- for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(state.grid[y][x]==='road')structure(x,y,'road');
+ drawRoadNetwork();
  const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile)decor(x,y);else if(tile!=='road'){structure(x,y,tile);if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=project(x,y);ctx.save();ctx.font=`${14*zoom}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚠',p.x,p.y-7*zoom);ctx.restore();}}}
  if(hover&&hover.x>=0&&hover.y>=0&&hover.x<N&&hover.y<N){const {x,y}=hover,p=project(x,y),a=20*zoom,b=10*zoom;poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],'#f8d77b55','#ffea9e',2);}
  ctx.restore();
@@ -251,7 +323,33 @@ function clickTile(x,y){
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);pointer=null;drag=true;return;}pointer={x:e.clientX,y:e.clientY,ox,oy};drag=false;});canvas.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0){const r=canvas.getBoundingClientRect();zoomAt(d/pinchDistance,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}pinchDistance=d;drag=true;return;}const r=canvas.getBoundingClientRect();hover=unproject(e.clientX-r.left,e.clientY-r.top);if(pointer){let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>8)drag=true;if(drag){ox=pointer.ox+dx;oy=pointer.oy+dy;}}});canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(touches.size<2)pinchDistance=0;if(pointer&&!drag){const r=canvas.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);clickTile(p.x,p.y);}pointer=null;});canvas.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);pinchDistance=0;pointer=null;});function zoomAt(factor,cx,cy){const next=Math.max(.5,Math.min(2.8,zoom*factor));const ratio=next/zoom;ox=cx+(ox-cx)*ratio;oy=cy+(oy-cy)*ratio;zoom=next;}
 canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top);},{passive:false});
 function changeZoom(v){zoomAt(v,w/2,h/2);}$('#zoomin').onclick=()=>changeZoom(1.2);$('#zoomout').onclick=()=>changeZoom(.8);
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{selected=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(t=>t.classList.toggle('active',t===b));});$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+
+const menu=$('#buildMenu'),toggle=$('#menuToggle'),toolList=$('#toolList');
+let activeCategory='vias';
+function showCategory(category){
+ activeCategory=category;
+ document.querySelectorAll('[data-category-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.categoryTab===category)));
+ document.querySelectorAll('[data-tool]').forEach(b=>{b.hidden=b.dataset.category!==category;});
+}
+function setMenu(open){
+ menu.classList.toggle('open',open);
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.textContent=open?'Fechar ▾':'Ferramentas ▴';
+}
+showCategory('vias');setMenu(false);
+document.querySelectorAll('[data-category-tab]').forEach(b=>b.addEventListener('click',()=>{
+ const cat=b.dataset.categoryTab;
+ if(cat===activeCategory){setMenu(!menu.classList.contains('open'));}
+ else{showCategory(cat);setMenu(true);}
+}));
+toggle.addEventListener('click',()=>setMenu(!menu.classList.contains('open')));
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{
+ selected=b.dataset.tool;
+ document.querySelectorAll('[data-tool]').forEach(t=>t.classList.toggle('active',t===b));
+ $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
+ if(window.matchMedia('(max-width:700px)').matches)setMenu(false);
+}));
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
