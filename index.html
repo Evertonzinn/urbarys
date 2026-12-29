@@ -795,8 +795,9 @@ function drawTraffic2D(){
  const key=state.grid.map(row=>row.map(t=>t||'.').join(',')).join('|')+'|'+incidentKey;
  if(key!==traffic2DKey){traffic2DKey=key;traffic2DRoutes=trafficPlanner.planTraffic(state.grid,incident).map(route=>({...route,runtime:{}}));traffic2DLast=0;}
  const t=performance.now()/1000,dt=traffic2DLast?Math.min(.1,t-traffic2DLast):0;traffic2DLast=t;
- for(const route of traffic2DRoutes){
-  const pos=trafficPlanner.advanceTraffic(route,route.runtime,dt,t,state.grid);
+ const positions=trafficPlanner.advanceFleet(traffic2DRoutes,dt,t,state.grid);
+ for(let i=0;i<traffic2DRoutes.length;i++){
+  const route=traffic2DRoutes[i],pos=positions[i];
   if(!pos)continue;
   const center=project(pos.x,pos.y),x=center.x,y=center.y+10*zoom;
   const pedestrian=route.kind==='pedestrian';
@@ -805,10 +806,10 @@ function drawTraffic2D(){
    ctx.strokeStyle='#78b8b9';ctx.lineWidth=1.3*zoom;ctx.beginPath();ctx.moveTo(x+4*zoom,y-2.2*zoom);ctx.lineTo(x+4*zoom,y+2*zoom);ctx.stroke();ctx.restore();continue;
   }
   const orientation=Math.atan2(pos.dy*10+pos.dx*10,pos.dx*20-pos.dy*20);
-  const tint=route.kind==='fire'?'#df5850':route.kind==='police'?'#f0f3f5':['#e3d39d','#80b8c7','#f4c66c'][Math.abs(route.origin[0]+route.origin[1])%3];
+  const tint=route.kind==='fire'?'#df5850':route.kind==='police'?'#f0f3f5':route.kind==='bus'?'#edb64e':['#e3d39d','#80b8c7','#f4c66c'][Math.abs(route.origin[0]+route.origin[1])%3];
   ctx.save();ctx.translate(x,y);ctx.rotate(orientation);
   ctx.fillStyle='#14292f77';ctx.fillRect(-4*zoom,-1.7*zoom,9*zoom,4*zoom);
-  ctx.fillStyle=tint;ctx.fillRect(-4*zoom,-3*zoom,8*zoom,5*zoom);
+  ctx.fillStyle=tint;ctx.fillRect((route.kind==='bus'?-7:-4)*zoom,-3*zoom,(route.kind==='bus'?14:8)*zoom,5*zoom);
   ctx.fillStyle='#335b75';ctx.fillRect(-1.7*zoom,-2.2*zoom,3.6*zoom,3.5*zoom);
   if(route.kind==='fire'||route.kind==='police'){ctx.fillStyle=route.kind==='fire'?'#fff5d8':'#dd4444';ctx.fillRect(-.6*zoom,-3.3*zoom,2*zoom,1.3*zoom);}
   ctx.restore();
@@ -841,6 +842,14 @@ function drawRoadNetwork(){
  // Isoladas: indicação de acesso em vez de inventar um cruzamento.
  for(const [x,y] of roads)if(!roadNeighbors(x,y).some(Boolean)){
   const c=center(x,y);line(c.x-5*zoom,c.y-2.5*zoom,c.x+5*zoom,c.y+2.5*zoom,'#f1dca7',1.1*zoom,[2.5*zoom,3*zoom]);
+ }
+ // Faixas de pedestres integradas aos cruzamentos sem criar novos lotes.
+ if(trafficPlanner)for(const [tx,ty] of roads)if(trafficPlanner.hasSignal(state.grid,tx,ty)){
+  const c=center(tx,ty),s=zoom;
+  ctx.save();ctx.strokeStyle='#e7e9dfb8';ctx.lineWidth=.85*s;
+  for(let i=-2;i<=2;i++){
+   line(c.x-5*s+i*2.2*s,c.y-2*s,c.x-3*s+i*2.2*s,c.y+.4*s,'#e7e9dfb8',.85*s);
+  }ctx.restore();
  }
  // Semáforos apenas nos cruzamentos de três ou mais vias.
  if(trafficPlanner)for(const [tx,ty] of roads)if(trafficPlanner.hasSignal(state.grid,tx,ty)){
