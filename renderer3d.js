@@ -63,7 +63,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   const roadXY=[],lockedTiles=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
-   if(!allowed(x,y)){lockedTiles.push({x:pos.x,y:h+.022,z:pos.z});continue;}
+   if(!allowed(x,y)){lockedTiles.push({x:pos.x,y:h+.013,z:pos.z});continue;}
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
     if(t==='park'){box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
@@ -87,7 +87,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    }
   }
   if(lockedTiles.length){
-   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.96,.045,1.96),locked,lockedTiles.length);
+   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.99,.014,1.99),new THREE.MeshStandardMaterial({color:0x9cc2ac,transparent:true,opacity:.12,roughness:1,depthWrite:false}),lockedTiles.length);
    const matrix=new THREE.Matrix4();lockedTiles.forEach((p,i)=>{matrix.makeTranslation(p.x,p.y,p.z);mesh.setMatrixAt(i,matrix);});
    mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;built.add(mesh);
   }
