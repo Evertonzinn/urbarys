@@ -19,6 +19,10 @@ CATEGORIES = {
     "sewage": ["ete", "biodigestor"],
     "park": ["parque", "praca", "parquinho"],
     "construction": ["canteiro_obras", "canteiro_obras_grande"],
+    "police": ["policia"],
+    "school": ["escola"],
+    "hospital": ["hospital"],
+    "fire": ["bombeiros"],
     "streetlight": ["poste_luz", "poste_solar", "poste_energia"],
     "terrain": ["grama", "arvores_mata", "arbustos", "morro"],
 }
