@@ -75,6 +75,7 @@ export function planTraffic(grid,incident=null){
  };
  add(homes,destinations,'car',12,.34);
  add(homes,parks,'pedestrian',10,.17);
+ if(homes.length>=2&&destinations.length) add(homes.slice(0,2),destinations,'bus',2,.27);
  add(police,[...homes,...destinations],'police',Math.min(3,police.length),.4);
  if(incident&&Number.isInteger(incident.x)&&Number.isInteger(incident.y)){
   // Emergências são destinos reais na malha viária; não há teleporte.
@@ -146,4 +147,39 @@ export function advanceTraffic(route,runtime,delta,clock,grid){
  const to=path[runtime.direction===1?runtime.leg+1:runtime.leg];
  const t=runtime.progress;
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,dx:to.x-from.x,dy:to.y-from.y,stopped:t>=.76&&!signalGreen(grid,to.x,to.y,from.x!==to.x?'x':'y',clock)};
+}
+
+/**
+ * Advances all agents and applies simple same-direction headway on the same road.
+ * Stop-and-go queueing is deterministic; opposite-way traffic occupies a separate lane.
+ */
+export function advanceFleet(actors,delta,clock,grid){
+ const previous=actors.map(actor=>actor.position||null);
+ const outcomes=[];
+ for(let i=0;i<actors.length;i++){
+  const actor=actors[i];
+  const snapshot={...actor.runtime};
+  const candidate=advanceTraffic(actor.route,actor.runtime,delta,clock,grid);
+  if(!candidate){outcomes.push(null);continue;}
+  const pedestrian=actor.route.kind==='pedestrian';
+  const isEmergency=actor.route.kind==='fire';
+  if(!pedestrian&&!isEmergency){
+   const crowd=previous.some((other,j)=>{
+    if(j===i||!other||actors[j].route.kind==='pedestrian')return false;
+    if(Math.sign(other.dx)!==Math.sign(candidate.dx)||Math.sign(other.dy)!==Math.sign(candidate.dy))return false;
+    const dx=other.x-candidate.x,dy=other.y-candidate.y;
+    const forward=dx*candidate.dx+dy*candidate.dy;
+    const lateral=Math.abs(dx*candidate.dy-dy*candidate.dx);
+    return forward>=0&&forward<.4&&lateral<.15;
+   });
+   if(crowd&&previous[i]){
+    Object.assign(actor.runtime,snapshot);
+    outcomes.push({...previous[i],queued:true});
+    continue;
+   }
+  }
+  outcomes.push(candidate);
+ }
+ for(let i=0;i<actors.length;i++)actors[i].position=outcomes[i];
+ return outcomes;
 }
