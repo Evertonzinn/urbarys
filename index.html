@@ -435,9 +435,9 @@ function resolveCivic(id,choice){
   state.money-=cost;c.approval=Math.min(100,c.approval+issue.impact);
  }else if(choice==='reallocate'){
   if(state.money<Math.ceil(cost*.35))return notify('Caixa insuficiente para remanejar recursos.');
-  state.money-=Math.ceil(cost*.35);c.funds+=Math.ceil(cost*.45);c.approval=Math.min(100,c.approval+2);
+  state.money-=Math.ceil(cost*.35);c.approval=Math.min(100,c.approval+2);
  }else if(choice==='delay'){
-  c.approval=Math.max(0,c.approval-issue.impact);c.funds+=Math.ceil(cost*.15);
+  c.approval=Math.max(0,c.approval-issue.impact);
  }else return;
  request.status=choice==='delay'?'delayed':'resolved';request.decision=choice;
  request.resolvedDay=state.day;
@@ -446,12 +446,12 @@ function resolveCivic(id,choice){
 function renderCivic(){
  const c=state.civic,open=c.requests.find(x=>x.status==='open');
  $('#civicCount').textContent=open?'● 1':'';
- let html='<div class="civic-balance"><span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Reserva pública: '+c.funds.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
+ let html='<div class="civic-balance"><span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Caixa municipal: '+state.money.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
  if(open){
   const issue=CIVIC_ISSUES[open.type];
   html+='<article class="civic-issue"><strong>📣 '+issue.title+'</strong><p>'+issue.message+'</p><small>Solicitação recebida no dia '+open.day+'</small></article>';
-  html+='<div class="civic-options"><button class="civic-choice" data-civic-choice="invest" data-civic-id="'+open.id+'" '+(state.money<issue.cost?'disabled':'')+'><strong>✅ Financiar a solução</strong><small>−'+issue.cost+' moedas · aprovação +'+issue.impact+' pontos</small></button>';
-  html+='<button class="civic-choice" data-civic-choice="reallocate" data-civic-id="'+open.id+'" '+(state.money<Math.ceil(issue.cost*.35)?'disabled':'')+'><strong>🔁 Remanejar orçamento</strong><small>−'+Math.ceil(issue.cost*.35)+' moedas · aprovação +2 · reserva futura aumenta</small></button>';
+  html+='<div class="civic-options"><button class="civic-choice" data-civic-choice="invest" data-civic-id="'+open.id+'" '+(state.money<issue.cost?'disabled':'')+'><strong>✅ Financiar resposta emergencial</strong><small>−'+issue.cost+' moedas · aprovação +'+issue.impact+' pontos</small></button>';
+  html+='<button class="civic-choice" data-civic-choice="reallocate" data-civic-id="'+open.id+'" '+(state.money<Math.ceil(issue.cost*.35)?'disabled':'')+'><strong>🔁 Remanejar orçamento</strong><small>−'+Math.ceil(issue.cost*.35)+' moedas · aprovação +2; resultado parcial</small></button>';
   html+='<button class="civic-choice" data-civic-choice="delay" data-civic-id="'+open.id+'"><strong>⏳ Adiar a solicitação</strong><small>Sem gasto imediato · aprovação −'+issue.impact+' pontos</small></button></div>';
  }else{
   html+='<article class="civic-issue"><strong>Sem solicitações pendentes</strong><p>Acompanhe a cidade. Novas demandas surgem conforme os dias avançam.</p></article>';
