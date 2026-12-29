@@ -117,6 +117,17 @@
 }
 
 .drawer-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.drawer-actions button{font-size:11px;padding:7px 8px;min-height:34px}.build-menu:not(.open) .drawer-actions{display:none}.build-menu.open .build-head{flex-wrap:wrap}
+
+.residence-panel{position:fixed;inset:0;z-index:25;background:#07151bba;display:none;align-items:center;justify-content:center;padding:12px}
+.residence-panel.open{display:flex}
+.residence-dialog{width:min(430px,100%);background:#183542;border:1px solid #597d88;border-radius:17px;padding:18px;color:#e8f5f7;box-shadow:0 12px 48px #0009}
+.residence-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.residence-head h2{margin:0;font-size:19px}
+.residence-body{display:grid;gap:12px;margin-top:12px}.residence-body p{margin:0;color:#bfd5da;font-size:13px}
+.residence-materials{display:grid;gap:7px}.residence-material{display:flex;justify-content:space-between;background:#244653;padding:9px;border-radius:9px;font-size:13px}
+.residence-material .short{color:#ffc08b}.residence-material .enough{color:#a9efbd}
+.residence-upgrade{background:#d7ad5d;color:#1e2d32;font-weight:800;border:0;border-radius:10px;padding:12px;min-height:44px}
+.residence-upgrade:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.residence-panel{align-items:flex-end;padding:0}.residence-dialog{width:100%;border-radius:18px 18px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body><div class="app">
@@ -136,6 +147,11 @@
  </nav>
 <footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"></div></footer>
 </div>
+<section class="residence-panel" id="residencePanel" aria-hidden="true">
+ <div class="residence-dialog" role="dialog" aria-modal="true" aria-labelledby="residenceTitle">
+ <header class="residence-head"><h2 id="residenceTitle">🏠 Residência</h2><button type="button" class="economy-close" id="residenceClose">✕ Fechar</button></header>
+ <div class="residence-body" id="residenceBody"></div></div>
+</section>
 <section class="economy-panel" id="economyPanel" aria-hidden="true">
  <div class="economy-dialog" role="dialog" aria-modal="true" aria-labelledby="economyTitle">
   <header class="economy-header"><div><h2 id="economyTitle">📦 Economia produtiva</h2><small id="warehouseSummary">Armazém</small></div><button type="button" class="economy-close" id="economyClose" aria-label="Fechar">✕ Fechar</button></header>
@@ -297,6 +313,83 @@ $('#economyPanel').addEventListener('click',e=>{if(e.target.id==='economyPanel')
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#economyPanel').classList.contains('open'))closeEconomy();});
 document.querySelectorAll('[data-econ-tab]').forEach(b=>b.addEventListener('click',()=>{economyTab=b.dataset.econTab;renderEconomy();}));
 $('#economyBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.site&&!b.dataset.produce){economySite=b.dataset.site;renderEconomy();}else if(b.dataset.produce){startProduction(b.dataset.site,b.dataset.produce);}else if(b.dataset.collect){collectProduct(b.dataset.collect);}else if(b.dataset.trade){trade(b.dataset.good,b.dataset.trade);}});
+
+const HOUSE_UPGRADES=[
+ {name:'Casa familiar',capacity:14,coins:420,seconds:45,items:{wood:2,bricks:2}},
+ {name:'Residência moderna',capacity:24,coins:980,seconds:90,items:{planks:2,tools:1,bricks:3}},
+ {name:'Condomínio residencial',capacity:42,coins:1800,seconds:150,items:{concrete:2,metal:3,tools:2}}
+];
+function migrateResidences(){
+ if(!state.residences||typeof state.residences!=='object'||Array.isArray(state.residences))state.residences={};
+ const clean={};
+ for(const [key,value] of Object.entries(state.residences)){
+  const pair=key.split(',').map(Number);const x=pair[0],y=pair[1];
+  if(pair.length!==2||!Number.isInteger(x)||!Number.isInteger(y)||state.grid[y]?.[x]!=='house')continue;
+  const level=Math.min(3,Math.max(0,Math.floor(Number(value?.level)||0)));
+  const readyAt=Number(value?.readyAt)||0;
+  clean[key]={level,readyAt:Number.isFinite(readyAt)?Math.max(0,readyAt):0};
+ }
+ state.residences=clean;
+}
+migrateResidences();
+let selectedResidence=null;
+function residenceData(x,y){return state.residences[x+','+y]||{level:0,readyAt:0};}
+function residenceLevel(x,y){const v=residenceData(x,y);return v.level;}
+function residenceCapacity(x,y){return [8,14,24,42][residenceLevel(x,y)];}
+function activeConstruction(v){return v.readyAt>0&&Date.now()<v.readyAt;}
+function renderResidence(){
+ if(!selectedResidence)return;
+ const {x,y}=selectedResidence;
+ if(state.grid[y]?.[x]!=='house'){closeResidence();return;}
+ const info=residenceData(x,y),next=HOUSE_UPGRADES[info.level],working=activeConstruction(info);
+ const title=['Casa simples','Casa familiar','Residência moderna','Condomínio residencial'][info.level];
+ $('#residenceTitle').textContent='🏠 '+title;
+ let html='<p>Moradores: '+residenceCapacity(x,y)+' · Nível '+(info.level+1)+' / 4</p>';
+ if(working){
+  html+='<p>🏗️ Obra em andamento. Restam '+Math.ceil((info.readyAt-Date.now())/1000)+' segundos.</p>';
+ }else if(!next){
+  html+='<p>Residência no nível máximo.</p>';
+ }else{
+  const requirements=Object.entries(next.items);
+  const missing=requirements.some(([id,n])=>state.inventory[id]<n),shortCash=state.money<next.coins;
+  html+='<p>Próxima evolução: <strong>'+next.name+'</strong> · '+next.capacity+' moradores · '+next.seconds+' segundos</p>';
+  html+='<div class="residence-materials">'+requirements.map(([id,n])=>'<div class="residence-material"><span>'+GOODS[id].name+'</span><strong class="'+(state.inventory[id]>=n?'enough':'short')+'">'+state.inventory[id]+' / '+n+'</strong></div>').join('')+'</div>';
+  html+='<p>Investimento: '+next.coins.toLocaleString('pt-BR')+' moedas</p>';
+  html+='<button type="button" class="residence-upgrade" id="startUpgrade" '+(missing||shortCash?'disabled':'')+'>🏗️ Iniciar evolução</button>';
+  if(missing)html+='<p>Produza ou compre os materiais que faltam.</p>';
+  if(shortCash)html+='<p>Saldo insuficiente para iniciar a obra.</p>';
+ }
+ $('#residenceBody').innerHTML=html;
+}
+function openResidence(x,y){
+ selectedResidence={x,y};$('#residencePanel').classList.add('open');$('#residencePanel').setAttribute('aria-hidden','false');renderResidence();$('#residenceClose').focus();
+}
+function closeResidence(){
+ selectedResidence=null;$('#residencePanel').classList.remove('open');$('#residencePanel').setAttribute('aria-hidden','true');
+}
+function upgradeResidence(){
+ if(!selectedResidence)return;
+ const {x,y}=selectedResidence,info=residenceData(x,y),next=HOUSE_UPGRADES[info.level];
+ if(!next||activeConstruction(info)||state.grid[y]?.[x]!=='house')return;
+ if(state.money<next.coins||!canAfford(next.items))return renderResidence();
+ state.money-=next.coins;
+ for(const [id,n] of Object.entries(next.items))state.inventory[id]-=n;
+ state.residences[x+','+y]={level:info.level,readyAt:Date.now()+next.seconds*1000};
+ save();display();renderResidence();notify('Obra iniciada!');
+}
+function finishResidenceUpgrades(){
+ let changed=false;const now=Date.now();
+ for(const [key,item] of Object.entries(state.residences)){
+  if(item.readyAt>0&&now>=item.readyAt){
+   item.level=Math.min(3,item.level+1);item.readyAt=0;changed=true;
+  }
+ }
+ if(changed){invalidate();save();display();if(selectedResidence)renderResidence();notify('Uma residência evoluiu!');}
+}
+$('#residenceClose').addEventListener('click',closeResidence);
+$('#residencePanel').addEventListener('click',e=>{if(e.target.id==='residencePanel')closeResidence();});
+$('#residenceBody').addEventListener('click',e=>{if(e.target.closest('#startUpgrade'))upgradeResidence();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selectedResidence)closeResidence();});
 let networkDirty=true,networkCache=null;function invalidate(){networkDirty=true;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('#saved').textContent='● Salvo localmente';}catch{$('#saved').textContent='⚠ Salvamento indisponível';}}
 function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2300);}
@@ -322,8 +415,8 @@ function coverage(){
 }
 function stats(){
  const c=coverage();let roads=0,homes=0,towers=0,shops=0,parks=0,activeHomes=0,activeTowers=0,activeShops=0;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=state.grid[y][x],id=y*N+x;if(a==='road')roads++;if(a==='house'){homes++;if(c.operational.has(id))activeHomes++;}if(a==='tower'){towers++;if(c.operational.has(id))activeTowers++;}if(a==='shop'){shops++;if(c.operational.has(id))activeShops++;}if(a==='park')parks++;}
- const housing=activeHomes*8+activeTowers*30,jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=state.grid[y][x],id=y*N+x;if(a==='road')roads++;if(a==='house'){homes++;if(c.operational.has(id))activeHomes+=residenceCapacity(x,y);}if(a==='tower'){towers++;if(c.operational.has(id))activeTowers++;}if(a==='shop'){shops++;if(c.operational.has(id))activeShops++;}if(a==='park')parks++;}
+ const housing=activeHomes+activeTowers*30,jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1;
  const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16)));
  const population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70);
  const utilityCosts=Object.keys(UTILITIES).reduce((v,k)=>v+c.sites[k].length*UTILITIES[k].upkeep,0);
@@ -527,13 +620,14 @@ function clickTile(x,y){
   if(!old){notify('Terreno vazio');return;}
   const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto',factory:'Fábrica',workshop:'Oficina de produção'};
   if(['factory','workshop'].includes(old)){openEconomy('production',x+','+y);return;}
+  if(old==='house'){openResidence(x,y);return;}
   if(['house','tower','shop'].includes(old)){const c=coverage(),id=y*N+x;const missing=Object.keys(UTILITIES).filter(k=>!c.maps[k].has(id)).map(k=>UTILITIES[k].name);notify(`${names[old]}: ${!hasRoad(x,y)?'sem acesso à rua':missing.length?'sem '+missing.join(', '):'serviços essenciais ativos'}`);}
   else notify(`${names[old]} (${x+1}, ${y+1})`);return;
  }
  if(selected==='bulldoze'){
   if(!old){notify('Não há construção para demolir.');return;}
   if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}
-  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];notify('Construção removida.');
+  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];delete state.residences[x+','+y];notify('Construção removida.');
  }else{
   if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}
   if(state.money<cost[selected]){notify('Saldo insuficiente para essa construção.');return;}
@@ -588,8 +682,8 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  setMenu(false);
 }));
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+function frame(now){if(Math.floor(Date.now()/1000)!==productionDisplaySecond){finishResidenceUpgrades();if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
