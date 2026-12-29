@@ -60,10 +60,10 @@ export function createWorld({container,getState,onTile,onMessage}){
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
-  const roadXY=[];
+  const roadXY=[],lockedTiles=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
-   if(!allowed(x,y)){box(built,1.96,.045,1.96,locked,pos.x,h+.022,pos.z,false);continue;}
+   if(!allowed(x,y)){lockedTiles.push({x:pos.x,y:h+.022,z:pos.z});continue;}
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
     if(t==='park'){box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
@@ -85,6 +85,11 @@ export function createWorld({container,getState,onTile,onMessage}){
     const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.75,12),utility);
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
    }
+  }
+  if(lockedTiles.length){
+   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.96,.045,1.96),locked,lockedTiles.length);
+   const matrix=new THREE.Matrix4();lockedTiles.forEach((p,i)=>{matrix.makeTranslation(p.x,p.y,p.z);mesh.setMatrixAt(i,matrix);});
+   mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;built.add(mesh);
   }
   // Ruas conectadas geometricamente, com cruzamentos sem peças sobrepostas.
   for(const road of roadXY){
