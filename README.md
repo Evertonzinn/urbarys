@@ -1,36 +1,30 @@
-# URBARYS — Build Your World
+# URBARYS v0.2 — Build Your World
 
-Protótipo de city builder isométrico e PWA offline-first, desenvolvido em HTML, Canvas e JavaScript puro, sem backend e sem dependências de instalação.
+City builder isométrico, instalável como PWA e jogável sem backend.
 
-## Rodar localmente
+## Executar
 
 ```bash
-cd /mnt/ows-data/urbarys
 python3 -m http.server 5173 --bind 127.0.0.1
 ```
 
-Abra `http://127.0.0.1:5173`. Se estiver acessando um servidor remoto via SSH, use um túnel SSH, por exemplo `ssh -L 5173:127.0.0.1:5173 usuario@servidor`, em outro terminal no notebook. Não exponha a porta publicamente sem necessidade.
+Abra http://127.0.0.1:5173 na própria máquina. Para acesso externo, configure HTTPS e controle de acesso antes de publicar.
 
-## Recursos da versão 0.1
+## Novidades v0.2
 
-- Mapa isométrico 22×22 com zoom e arrastar.
-- Ruas, casas, prédios, comércio, parques, demolição e inspeção.
-- População, felicidade, orçamento e ciclos de dias.
-- Salvamento no `localStorage` do dispositivo; nenhum dado armazenado no servidor.
-- Manifest e service worker para instalação PWA e cache offline após a primeira visita bem-sucedida.
-- Compatibilidade de leitura com saves antigos de `cidade-viva-v1` na mesma origem do navegador.
+- Ruas visivelmente conectadas conforme os vizinhos.
+- Construções com volumetria e fachadas aprimoradas.
+- Vegetação decorativa determinística em terrenos vazios.
+- Zoom focal com mouse, botões e gesto de pinça em tela touch.
+- Mesma chave de armazenamento de v0.1: progresso local preservado.
+- Cache de service worker versionado para atualizar o PWA.
 
-## Limitações
+## Testes básicos
 
-Ainda não possui missões, progresso por níveis, simulação de tráfego, contas, multiplayer, sincronização entre dispositivos ou gráficos 3D realistas. PWA instalável no celular exige HTTPS; `localhost` funciona como ambiente seguro no desenvolvimento.
+- Construir ruas adjacentes nas quatro direções; validar continuidade.
+- Construir casa, comércio, prédio, parque; verificar orçamento.
+- Arrastar câmera, zoom em diferentes posições e pinça no celular.
+- Atualizar a página e confirmar persistência de dia, dinheiro e mapa.
+- Abrir sem conexão após primeira instalação.
 
-## Git
-
-```bash
-git status --short
-git add README.md .gitignore index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png
-git commit -m "feat: iniciar URBARYS PWA city builder"
-git push -u origin main
-```
-
-Não execute `git init` dentro de uma pasta já clonada nem sobrescreva arquivos existentes sem revisão. Não suba secrets, saves pessoais ou dados privados.
+Sem dependências externas. `index.html`, `sw.js`, `manifest.webmanifest` e ícones formam o aplicativo.
