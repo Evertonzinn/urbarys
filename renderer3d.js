@@ -49,6 +49,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  const built=new THREE.Group();scene.add(built);
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
+ const constructionCranes=[];
  let catalog={},assetsAlive=true;
  async function loadCatalog(){
   try{
@@ -88,6 +89,36 @@ export function createWorld({container,getState,onTile,onMessage}){
   built.add(clone);
   return true;
  }
+
+ function constructionPhase(state,x,y,now){
+  const work=state.residences?.[x+','+y];
+  if(!work||!Number.isFinite(work.readyAt)||work.readyAt<=now)return -1;
+  const duration=[45,90,150][Math.min(2,Math.max(0,work.level||0))]*1000;
+  const start=work.readyAt-duration,progress=Math.max(0,Math.min(1,(now-start)/duration));
+  return Math.min(3,Math.floor(progress*4));
+ }
+ function buildConstruction(x,y,pos,h,phase,level){
+  const footprint=1.7,frameHeight=.5+phase*.42;
+  box(built,footprint,.09,footprint,pbr(0x8d8d7e,.96),pos.x,h+.085,pos.z,false);
+  if(phase<=1&&attachModel('construction',level>=2?1:0,x,y,1.3,pos,h))return;
+  // Foundation, rising walls, scaffolding and finishing crane.
+  const slab=pbr(0xb4b6aa,.92),steel=pbr(0xe9bd54,.62,.26),scaffold=pbr(0x788c8c,.75,.22);
+  if(phase>=1)box(built,1.24,frameHeight,1.22,slab,pos.x,h+.1+frameHeight/2,pos.z);
+  for(const dx of [-.78,.78])for(const dz of [-.78,.78]){
+   box(built,.055,1.45,.055,scaffold,pos.x+dx,h+.78,pos.z+dz,false);
+  }
+  for(const y of [.35,.85,1.4]){
+   for(const dz of [-.78,.78])box(built,1.62,.04,.045,scaffold,pos.x,h+y,pos.z+dz,false);
+   for(const dx of [-.78,.78])box(built,.045,.04,1.62,scaffold,pos.x+dx,h+y,pos.z,false);
+  }
+  const tower=box(built,.1,2.5,.1,steel,pos.x+.76,h+1.3,pos.z-.65);
+  const arm=new THREE.Group();arm.position.set(tower.position.x,h+2.48,tower.position.z);
+  const boom=box(arm,2.5,.08,.09,steel,-.65,0,0,false);
+  box(arm,.09,.35,.09,steel,-1.75,-.17,0,false);
+  const cable=box(arm,.014,.65,.014,scaffold,-1.75,-.68,0,false);
+  arm.userData.phase=phase;built.add(arm);constructionCranes.push(arm);
+ }
+
  void loadCatalog();
 
  const materialCache=new Map();const pbr=(color,rough=.65,metal=.05)=>{const key=color+'/'+rough+'/'+metal;if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));return materialCache.get(key);};
@@ -100,7 +131,8 @@ export function createWorld({container,getState,onTile,onMessage}){
  };
  const locate=(x,y)=>({x:-HALF+S*(x+.5),z:-HALF+S*(y+.5)});
  function rebuild(){
-  for(const child of [...built.children]){built.remove(child);if(!child.userData.catalogModel)child.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
+  constructionCranes.length=0;
+  for(const child of [...built.children]){built.remove(child);if(!child.userData.catalogModel)child.traverse(o=>{if(o.isMesh&&!cityModels.has(o.userData.modelUrl))o.geometry.dispose();});}
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
@@ -117,6 +149,10 @@ export function createWorld({container,getState,onTile,onMessage}){
       }
     }continue;}
    const residence=t==='house'?(state.residences?.[x+','+y]?.level||0):0;const tower=t==='tower',level=tower?5:t==='house'?2+residence:1,height=tower?4.6:t==='house'?1.35+residence*.78:t==='shop'?1.15:t==='factory'?1.2:1.6;
+   if(t==='house'){
+    const phase=constructionPhase(state,x,y,Date.now());
+    if(phase>=0){buildConstruction(x,y,pos,h,phase,residence);continue;}
+   }
    if(attachModel(t,residence,x,y,height,pos,h))continue;
    const baseY=h+height/2+.07,color=colors[t]||0xbfc5bf;
    box(built,1.4,height,1.35,pbr(color,.62,tower?.19:.04),pos.x,baseY,pos.z);
@@ -182,7 +218,9 @@ export function createWorld({container,getState,onTile,onMessage}){
    lastSize=sz;renderer.setSize(rect.width,rect.height,false);const aspect=rect.width/rect.height;
    camera.left=-25*aspect;camera.right=25*aspect;camera.top=25;camera.bottom=-25;camera.updateProjectionMatrix();
   }
-  if(frame%18===0){const state=getState(),next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+(state.unlockedRegions||[]).join(',');
+  if(frame%18===0){const state=getState(),now=Date.now();
+   const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
+   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+(state.unlockedRegions||[]).join(',');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=Math.floor(Date.now()/90000)%4;
@@ -196,6 +234,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   }
   if(rain.visible){const arr=rainGeo.attributes.position;for(let i=0;i<arr.count;i++){
     let y=arr.getY(i)-.24;if(y<.2)y=15;arr.setY(i,y);}arr.needsUpdate=true;}
+  for(let i=0;i<constructionCranes.length;i++)constructionCranes[i].rotation.y=Math.sin(t*.00048+i)*.27;
   renderer.render(scene,camera);
  }
  rebuild();requestAnimationFrame(animate);
