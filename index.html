@@ -8,32 +8,67 @@
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#ecf7fa;background:#0d1b25;font-synthesis:none}*{box-sizing:border-box}body{margin:0;overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f7c66c;outline-offset:2px}.app{height:100dvh;display:flex;flex-direction:column}.top{z-index:3;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 18px;background:#142d3a;border-bottom:1px solid #2e5260;box-shadow:0 5px 30px #0005}.brand{font-weight:900;font-size:20px;letter-spacing:-.5px}.brand small{display:block;font-weight:500;font-size:10px;color:#9fbfc8;letter-spacing:1.8px}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{padding:7px 12px;border:1px solid #355463;border-radius:12px;background:#1c3948;font-size:12px;color:#bbd3da}.stat b{display:block;color:white;font-size:16px;font-variant-numeric:tabular-nums}.workspace{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#244e60 0%,#102b37 65%,#10232e 100%)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.hint{position:absolute;left:14px;top:14px;max-width:290px;border-radius:12px;background:#112b36de;padding:12px 14px;color:#c1d8df;font-size:12px;line-height:1.5;pointer-events:none;border:1px solid #476677}.hint strong{color:#fff}.controls{position:absolute;right:14px;top:14px;display:flex;gap:6px}.controls button{background:#1c3a48;color:#fff;border:1px solid #4b6d7a;border-radius:10px;padding:9px 12px}.toolbar{z-index:3;display:flex;gap:9px;align-items:center;overflow-x:auto;padding:12px 14px;background:#142d3a;border-top:1px solid #355260;scrollbar-width:thin}.tool{background:#1b3d49;border:1px solid #416273;color:#d6e8ec;border-radius:12px;padding:9px 14px;min-width:116px;text-align:left;white-space:nowrap}.tool.active{border-color:#f5c56b;background:#42513f;box-shadow:inset 0 0 0 1px #f5c56b}.tool strong{display:block;font-size:13px}.tool small{display:block;font-size:11px;color:#b8cdd1;margin-top:3px}.toast{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#122936ef;box-shadow:0 6px 30px #0006;border:1px solid #648391;max-width:min(92vw,480px);text-align:center;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}.toast.show{opacity:1}.secondary{background:transparent;color:#c9e0e5;border:1px solid #486474;border-radius:10px;padding:9px 11px}.footer{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#142d3a;color:#a8c0c8;font-size:12px;border-top:1px solid #2b4a58}.footer .right{margin-left:auto}.footer button{font-size:12px}.badge{color:#a4e2bd}@media(max-width:650px){.top{padding:9px 10px}.brand{font-size:16px}.stats{gap:5px}.stat{padding:5px 8px;font-size:10px}.stat b{font-size:13px}.toolbar{padding:9px}.tool{min-width:105px}.hint{font-size:11px;max-width:208px;left:7px;top:7px;padding:8px}.controls{right:7px;top:7px}.footer{padding:7px 10px}.footer .hide-mobile{display:none}}
 
-/* v0.2: reforço visual sem introduzir dependências */
+/* v0.3: infraestrutura urbana e malha viária dinâmica */
 .workspace:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#acd7e609 0%,transparent 37%,#03131a35 100%)}
 .stat{backdrop-filter:blur(8px)}
 .controls button{min-width:42px;min-height:42px;font-weight:800}
 .tool{transition:background .15s,border-color .15s,transform .15s}.tool:active{transform:translateY(1px)}
 @media(max-width:650px){.hint{max-width:175px}.controls{top:8px}.controls button{padding:8px}}
+.tool[data-tool=power],.tool[data-tool=water],.tool[data-tool=sewage]{min-width:140px}
 </style>
 </head>
 <body><div class="app">
-<header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
-<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Casas precisam estar próximas de uma rua.</div></div><div class="controls"><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
-<nav class="toolbar" aria-label="Ferramentas de construção"><button class="tool active" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></nav>
+<header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
+<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="controls"><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
+<nav class="toolbar" aria-label="Ferramentas de construção"><button class="tool active" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></nav>
 <footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"><button class="secondary" id="pause">⏸ Pausar</button> <button class="secondary" id="reset">Nova cidade</button></div></footer>
 </div>
 <script>
 (()=>{'use strict';
-const N=22,KEY='urbarys-save-v1',cost={road:80,house:350,tower:1200,shop:650,park:250,bulldoze:50};
+const N=22,KEY='urbarys-save-v1',cost={road:80,house:350,tower:1200,shop:650,park:250,power:1500,water:1200,sewage:1400,bulldoze:50};
+const UTILITIES={power:{name:'Energia',capacity:220,reach:19,upkeep:55},water:{name:'Água',capacity:180,reach:16,upkeep:38},sewage:{name:'Esgoto',capacity:180,reach:16,upkeep:44}};
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],validTiles=['road','house','tower','shop','park','power','water','sewage'];
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),stage=document.querySelector('#workspace');
 const $=s=>document.querySelector(s);let state,selected='road',zoom=1,ox=0,oy=0,hover=null,paused=false,ticks=0,last=performance.now(),pointer=null,drag=false,toastTimer;
-function init(){const grid=Array.from({length:N},()=>Array(N).fill(null));for(let x=8;x<=13;x++)grid[11][x]='road';grid[10][10]='house';grid[10][12]='house';grid[12][11]='park';return {grid,money:7000,day:1};}
-function safeLoad(){try{const o=JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('cidade-viva-v1'));if(o&&Array.isArray(o.grid)&&o.grid.length===N&&o.grid.every(r=>Array.isArray(r)&&r.length===N&&r.every(t=>t===null||['road','house','tower','shop','park'].includes(t)))&&Number.isFinite(o.money)&&Number.isFinite(o.day))return o;}catch{}return init();}
-state=safeLoad();function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('#saved').textContent='● Salvo localmente';}catch{$('#saved').textContent='⚠ Salvamento indisponível';}}
+function init(){const grid=Array.from({length:N},()=>Array(N).fill(null));for(let x=8;x<=13;x++)grid[11][x]='road';grid[10][10]='house';grid[10][12]='house';grid[12][11]='park';return {grid,money:11000,day:1,utilityGrantV3:true};}
+function safeLoad(){try{const o=JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('cidade-viva-v1'));if(o&&Array.isArray(o.grid)&&o.grid.length===N&&o.grid.every(r=>Array.isArray(r)&&r.length===N&&r.every(t=>t===null||validTiles.includes(t)))&&Number.isFinite(o.money)&&Number.isFinite(o.day))return o;}catch{}return init();}
+state=safeLoad();
+// Migração aditiva: preserva lotes e progresso; subsídio uma única vez.
+if(!state.utilityGrantV3){state.money+=6500;state.utilityGrantV3=true;}
+let networkDirty=true,networkCache=null;function invalidate(){networkDirty=true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('#saved').textContent='● Salvo localmente';}catch{$('#saved').textContent='⚠ Salvamento indisponível';}}
 function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2300);}
-function hasRoad(x,y){return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>state.grid[y+dy]?.[x+dx]==='road');}
-function stats(){let roads=0,homes=0,towers=0,shops=0,parks=0,activeHomes=0,activeTowers=0,activeShops=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=state.grid[y][x],access=hasRoad(x,y);if(a==='road')roads++;if(a==='house'){homes++;if(access)activeHomes++;}if(a==='tower'){towers++;if(access)activeTowers++;}if(a==='shop'){shops++;if(access)activeShops++;}if(a==='park')parks++;}const housing=activeHomes*8+activeTowers*30, jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1, happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16))),population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70),expense=roads*4+homes*6+towers*19+shops*11+parks*12,balance=income-expense;return {population,happiness,balance};}
-function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;}
+function hasRoad(x,y){return DIRS.some(([dx,dy])=>state.grid[y+dy]?.[x+dx]==='road');}
+function coverage(){
+ if(!networkDirty&&networkCache)return networkCache;
+ const grid=state.grid,keys=['power','water','sewage'],maps={},remaining={},buildings=[],sites={power:[],water:[],sewage:[]};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const t=grid[y][x];if(keys.includes(t))sites[t].push({x,y});if(['house','tower','shop'].includes(t))buildings.push({x,y,t,demand:t==='tower'?30:t==='house'?8:12});}
+ for(const k of keys){
+  const q=[],dist=Array.from({length:N},()=>Array(N).fill(Infinity));let head=0;
+  for(const plant of sites[k])for(const [dx,dy] of DIRS){const x=plant.x+dx,y=plant.y+dy;if(grid[y]?.[x]==='road'&&dist[y][x]>0){dist[y][x]=0;q.push([x,y]);}}
+  while(head<q.length){const [x,y]=q[head++];for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy;if(grid[ny]?.[nx]==='road'&&dist[ny][nx]>dist[y][x]+1&&dist[y][x]+1<=UTILITIES[k].reach){dist[ny][nx]=dist[y][x]+1;q.push([nx,ny]);}}}
+  let capacity=sites[k].filter(p=>hasRoad(p.x,p.y)).length*UTILITIES[k].capacity;
+  const candidates=[];for(const b of buildings){let d=Infinity;for(const [dx,dy] of DIRS){const rd=dist[b.y+dy]?.[b.x+dx];if(rd!==undefined)d=Math.min(d,rd+1);}if(d<=UTILITIES[k].reach)candidates.push({...b,d});}
+  candidates.sort((a,b)=>a.d-b.d||a.y-b.y||a.x-b.x);
+  const active=new Set();for(const b of candidates)if(capacity>=b.demand){active.add(b.y*N+b.x);capacity-=b.demand;}
+  maps[k]=active;remaining[k]=capacity;
+ }
+ const operational=new Set();for(const b of buildings){const id=b.y*N+b.x;if(keys.every(k=>maps[k].has(id)))operational.add(id);}
+ const connected=buildings.filter(b=>hasRoad(b.x,b.y));
+ const servicePercent=Object.fromEntries(keys.map(k=>[k,connected.length?Math.round(100*connected.filter(b=>maps[k].has(b.y*N+b.x)).length/connected.length):100]));
+ networkCache={maps,operational,remaining,buildings,sites,servicePercent};networkDirty=false;return networkCache;
+}
+function stats(){
+ const c=coverage();let roads=0,homes=0,towers=0,shops=0,parks=0,activeHomes=0,activeTowers=0,activeShops=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=state.grid[y][x],id=y*N+x;if(a==='road')roads++;if(a==='house'){homes++;if(c.operational.has(id))activeHomes++;}if(a==='tower'){towers++;if(c.operational.has(id))activeTowers++;}if(a==='shop'){shops++;if(c.operational.has(id))activeShops++;}if(a==='park')parks++;}
+ const housing=activeHomes*8+activeTowers*30,jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1;
+ const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16)));
+ const population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70);
+ const utilityCosts=Object.keys(UTILITIES).reduce((v,k)=>v+c.sites[k].length*UTILITIES[k].upkeep,0);
+ const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts;
+ return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational};
+}
+function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
 let w=0,h=0,dpr=1;const touches=new Map();let pinchDistance=0;function resize(){const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}new ResizeObserver(resize).observe(stage);
 function project(x,y){const a=20*zoom,b=10*zoom;return {x:ox+(x-y)*a,y:oy+(x+y)*b};}
 function unproject(px,py){const a=20*zoom,b=10*zoom,u=(px-ox)/a,v=(py-oy)/b;return {x:Math.floor((u+v)/2),y:Math.floor((v-u)/2)};}
@@ -43,18 +78,24 @@ function roadNeighbors(x,y){return [[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy])=>st
 function line(x1,y1,x2,y2,color,width,dash=[]){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
 function structure(x,y,t){const p=project(x,y),s=zoom,cy=p.y+10*s;
  if(t==='road'){
-  diamond(x,y,'#71898c','#8da8a5');
-  const links=roadNeighbors(x,y),cx=p.x,ccy=cy;
-  // Cada braço acompanha a direção da malha isométrica e liga-se visualmente ao próximo lote.
-  const dirs=[[20*s,-10*s],[20*s,10*s],[-20*s,10*s],[-20*s,-10*s]];
-  // links: norte, leste, sul, oeste (projeção diagonal correspondente).
+  diamond(x,y,'#62777e','#8bada7');const links=roadNeighbors(x,y),cx=p.x,ccy=cy;
+  // Ligações isométricas: extremidades, curvas, T e cruzamentos automáticos.
   const vec=[[20*s,-10*s],[20*s,10*s],[-20*s,10*s],[-20*s,-10*s]];
-  for(let i=0;i<4;i++)if(links[i]){
-   const [dx,dy]=vec[i];line(cx,ccy,cx+dx*.82,ccy+dy*.82,'#4c6069',10*s);
-   line(cx,ccy,cx+dx*.82,ccy+dy*.82,'#e7dba2',1.15*s,[4*s,5*s]);
-  }
-  if(!links.some(Boolean)){line(cx-11*s,ccy-5.5*s,cx+11*s,ccy+5.5*s,'#536b70',9*s);line(cx-8*s,ccy-4*s,cx+8*s,ccy+4*s,'#e7dba2',1*s,[3*s,4*s]);}
+  const directions=links.map((v,i)=>v?i:-1).filter(i=>i>=0);
+  for(const i of directions){const [dx,dy]=vec[i];line(cx,ccy,cx+dx*.56,ccy+dy*.56,'#a3b9b6',15*s);line(cx,ccy,cx+dx*.56,ccy+dy*.56,'#475b64',12*s);}
+  ctx.beginPath();ctx.ellipse(cx,ccy,7*s,4*s,0,0,Math.PI*2);ctx.fillStyle='#475b64';ctx.fill();
+  if(directions.length===2&&((links[0]&&links[2])||(links[1]&&links[3]))){const [dx,dy]=vec[directions[0]];line(cx-dx*.37,ccy-dy*.37,cx+dx*.37,ccy+dy*.37,'#ffe4a2',1*s,[3*s,3.5*s]);}
+  else if(directions.length===0)line(cx-7*s,ccy-3.5*s,cx+7*s,ccy+3.5*s,'#ffe4a2',1*s,[3*s,3*s]);
   return;
+ }
+ if(UTILITIES[t]){
+  const colors={power:['#dba955','#735338','#f4df93'],water:['#5fc4e4','#387a9e','#b8efff'],sewage:['#b19cd9','#705a92','#e8dafa']};
+  const [front,side,roof]=colors[t],z=t==='power'?37:28;
+  poly([[p.x-13*s,cy+3*s],[p.x,cy-4*s],[p.x+13*s,cy+3*s],[p.x,cy+10*s]],'#8e9a88');
+  poly([[p.x,cy-z*s],[p.x+13*s,cy-z*s+7*s],[p.x+13*s,cy+7*s],[p.x,cy]],front);
+  poly([[p.x,cy-z*s],[p.x-13*s,cy-z*s+7*s],[p.x-13*s,cy+7*s],[p.x,cy]],side);
+  poly([[p.x,cy-z*s],[p.x+13*s,cy-z*s+7*s],[p.x,cy-z*s+14*s],[p.x-13*s,cy-z*s+7*s]],roof);
+  ctx.save();ctx.font=`${19*s}px sans-serif`;ctx.textAlign='center';ctx.fillText(t==='power'?'⚡':t==='water'?'💧':'🚰',p.x,cy-(z+10)*s);ctx.restore();return;
  }
  if(t==='park'){
   diamond(x,y,'#77b16c','#b1de91');
@@ -91,12 +132,39 @@ function structure(x,y,t){const p=project(x,y),s=zoom,cy=p.y+10*s;
 }
 function tree(x,y,s){ctx.fillStyle='#855c3d';ctx.fillRect(x-1.5*s,y-10*s,3*s,13*s);ctx.beginPath();ctx.arc(x,y-13*s,8*s,0,Math.PI*2);ctx.fillStyle='#286f4c';ctx.fill();ctx.beginPath();ctx.arc(x-3*s,y-16*s,5*s,0,Math.PI*2);ctx.fillStyle='#4eaf66';ctx.fill();}
 function decor(x,y){const n=(x*92821+y*68917+x*y*97)%31;if(n!==0&&n!==4)return;const p=project(x,y),s=zoom;tree(p.x+(n===0?-7:6)*s,p.y+9*s,s*(n===0?.45:.36));}
-function draw(){if(!w||!h)return;ctx.clearRect(0,0,w,h);ctx.save();for(let y=0;y<N;y++)for(let x=0;x<N;x++){const tile=state.grid[y][x];diamond(x,y,(x+y)%2?'#4c936e':'#559c73','#6aaa83');if(tile)structure(x,y,tile);else decor(x,y);}if(hover&&hover.x>=0&&hover.y>=0&&hover.x<N&&hover.y<N){const {x,y}=hover,p=project(x,y),a=20*zoom,b=10*zoom;poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],'#f8d77b55','#ffea9e',2);}ctx.restore();}
-function clickTile(x,y){if(x<0||y<0||x>=N||y>=N)return;const old=state.grid[y][x];if(selected==='inspect'){notify(old?`Terreno (${x+1}, ${y+1}): ${ {road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque'}[old]}`:'Terreno vazio');return;}if(selected==='bulldoze'){if(!old){notify('Não há construção para demolir.');return;}if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}state.money-=cost.bulldoze;state.grid[y][x]=null;notify('Construção removida.');}else{if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}if(state.money<cost[selected]){notify('Saldo insuficiente para essa construção.');return;}if(['house','tower','shop'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa ter uma rua ao lado.');return;}state.money-=cost[selected];state.grid[y][x]=selected;}save();display();}
+function draw(){
+ if(!w||!h)return;ctx.clearRect(0,0,w,h);ctx.save();
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)diamond(x,y,(x+y)%2?'#4c936e':'#559c73','#6aaa83');
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(state.grid[y][x]==='road')structure(x,y,'road');
+ const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile)decor(x,y);else if(tile!=='road'){structure(x,y,tile);if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=project(x,y);ctx.save();ctx.font=`${14*zoom}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚠',p.x,p.y-7*zoom);ctx.restore();}}}
+ if(hover&&hover.x>=0&&hover.y>=0&&hover.x<N&&hover.y<N){const {x,y}=hover,p=project(x,y),a=20*zoom,b=10*zoom;poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],'#f8d77b55','#ffea9e',2);}
+ ctx.restore();
+}
+function clickTile(x,y){
+ if(x<0||y<0||x>=N||y>=N)return;const old=state.grid[y][x];
+ if(selected==='inspect'){
+  if(!old){notify('Terreno vazio');return;}
+  const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto'};
+  if(['house','tower','shop'].includes(old)){const c=coverage(),id=y*N+x;const missing=Object.keys(UTILITIES).filter(k=>!c.maps[k].has(id)).map(k=>UTILITIES[k].name);notify(`${names[old]}: ${!hasRoad(x,y)?'sem acesso à rua':missing.length?'sem '+missing.join(', '):'serviços essenciais ativos'}`);}
+  else notify(`${names[old]} (${x+1}, ${y+1})`);return;
+ }
+ if(selected==='bulldoze'){
+  if(!old){notify('Não há construção para demolir.');return;}
+  if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}
+  state.money-=cost.bulldoze;state.grid[y][x]=null;notify('Construção removida.');
+ }else{
+  if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}
+  if(state.money<cost[selected]){notify('Saldo insuficiente para essa construção.');return;}
+  if(['house','tower','shop','power','water','sewage'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa estar ao lado de uma rua.');return;}
+  state.money-=cost[selected];state.grid[y][x]=selected;
+  if(UTILITIES[selected])notify(UTILITIES[selected].name+' conectada à rede viária.');
+ }
+ invalidate();save();display();
+}
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);pointer=null;drag=true;return;}pointer={x:e.clientX,y:e.clientY,ox,oy};drag=false;});canvas.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0){const r=canvas.getBoundingClientRect();zoomAt(d/pinchDistance,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}pinchDistance=d;drag=true;return;}const r=canvas.getBoundingClientRect();hover=unproject(e.clientX-r.left,e.clientY-r.top);if(pointer){let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>8)drag=true;if(drag){ox=pointer.ox+dx;oy=pointer.oy+dy;}}});canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(touches.size<2)pinchDistance=0;if(pointer&&!drag){const r=canvas.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);clickTile(p.x,p.y);}pointer=null;});canvas.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);pinchDistance=0;pointer=null;});function zoomAt(factor,cx,cy){const next=Math.max(.5,Math.min(2.8,zoom*factor));const ratio=next/zoom;ox=cx+(ox-cx)*ratio;oy=cy+(oy-cy)*ratio;zoom=next;}
 canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top);},{passive:false});
 function changeZoom(v){zoomAt(v,w/2,h/2);}$('#zoomin').onclick=()=>changeZoom(1.2);$('#zoomout').onclick=()=>changeZoom(.8);
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{selected=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(t=>t.classList.toggle('active',t===b));});$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();ticks=0;save();display();notify('Nova cidade criada.');}};
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{selected=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(t=>t.classList.toggle('active',t===b));});$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
