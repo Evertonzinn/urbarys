@@ -330,9 +330,9 @@ export function createWorld({container,getState,onTile,onMessage}){
       }
     }continue;}
    const residence=t==='house'?(state.residences?.[x+','+y]?.level||0):0;const tower=t==='tower',level=tower?5:t==='house'?2+residence:1,height=tower?4.6:t==='house'?1.35+residence*.78:t==='shop'?1.15:t==='factory'?1.2:1.6;
-   const civicWork=state.publicWorks?.[x+','+y];
-   if(civicWork?.readyAt>Date.now()){
-    const fraction=1-(civicWork.readyAt-Date.now())/60000;
+   const work=state.publicWorks?.[x+','+y]||state.buildingWorks?.[x+','+y];
+   if(work?.readyAt>Date.now()){
+    const duration=work.durationMs||60000,fraction=1-(work.readyAt-Date.now())/duration;
     buildConstruction(x,y,pos,h,Math.min(3,Math.floor(Math.max(0,fraction)*4)),0);
     continue;
    }
@@ -432,7 +432,8 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(frame%18===0){const state=getState(),now=Date.now();
    const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
    const publicPhases=Object.entries(state.publicWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/60000)*4))).join(',');
-   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
+   const buildingPhases=Object.entries(state.buildingWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/(r.durationMs||45000))*4))).join(',');
+   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=Math.floor(Date.now()/90000)%4;
