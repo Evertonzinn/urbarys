@@ -465,6 +465,60 @@ function migrateCivic(){
  c.funds=Number.isFinite(c.funds)?Math.max(0,Math.round(c.funds)):0;
 }
 migrateCivic();
+
+function migrateFires(){
+ if(!state.fireEvents||typeof state.fireEvents!=='object'||Array.isArray(state.fireEvents))state.fireEvents={};
+ const f=state.fireEvents;
+ f.lastDay=Number.isInteger(f.lastDay)?Math.max(0,f.lastDay):state.day;
+ f.rescued=Number.isInteger(f.rescued)?Math.max(0,f.rescued):0;
+ f.lost=Number.isInteger(f.lost)?Math.max(0,f.lost):0;
+ const incident=f.active;
+ if(!incident||!Number.isInteger(incident.x)||!Number.isInteger(incident.y)||
+    !Number.isInteger(incident.deadline)||incident.deadline<0||
+    !['house','tower','shop','factory','workshop'].includes(state.grid[incident.y]?.[incident.x]))f.active=null;
+}
+migrateFires();
+function respondingStation(x,y){
+ let best=null,dist=Infinity;
+ for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++)if(state.grid[yy][xx]==='fire'&&hasRoad(xx,yy)&&!(state.publicWorks?.[xx+','+yy]?.readyAt>Date.now())){
+  const d=Math.abs(xx-x)+Math.abs(yy-y);
+  if(d<=CIVIC_SERVICES.fire.radius&&d<dist){dist=d;best={x:xx,y:yy,dist:d};}
+ }
+ return best;
+}
+function runFireEvents(){
+ const f=state.fireEvents;
+ if(f.active){
+  const incident=f.active;
+  if(state.grid[incident.y]?.[incident.x]!==incident.kind){f.active=null;return;}
+  if(state.day>=incident.deadline){
+   f.active=null;f.lost++;
+   state.money=Math.max(0,state.money-450);
+   state.civic.approval=Math.max(0,state.civic.approval-5);
+   notify('🚨 Incêndio sem resposta: prejuízo de 450 moedas.');
+  }
+  return;
+ }
+ if(state.day-f.lastDay<7)return;
+ f.lastDay=state.day;
+ const sites=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(['house','tower','shop','factory','workshop'].includes(state.grid[y][x])&&hasRoad(x,y))sites.push({x,y,kind:state.grid[y][x]});
+ if(sites.length<3)return;
+ const target=sites[(Math.floor(state.day/7)*13+sites.length*3)%sites.length];
+ f.active={...target,day:state.day,deadline:state.day+3};
+ notify('🚨 Incêndio registrado! Abra a Prefeitura para mobilizar bombeiros.');
+}
+function dispatchFire(){
+ const f=state.fireEvents,incident=f.active;
+ if(!incident)return;
+ const station=respondingStation(incident.x,incident.y);
+ if(!station)return notify('Nenhum quartel operacional atende este bairro.');
+ if(state.money<180)return notify('São necessárias 180 moedas para mobilizar a equipe.');
+ state.money-=180;f.active=null;f.rescued++;
+ state.civic.approval=Math.min(100,state.civic.approval+3);
+ save();display();renderCivic();notify('🚒 Incêndio controlado!');
+}
+
 function generateCivicIssue(){
  const c=state.civic;
  if(state.day-c.lastDay<5||c.requests.some(x=>x.status==='open'))return;
@@ -491,9 +545,13 @@ function resolveCivic(id,choice){
 }
 function renderCivic(){
  const c=state.civic,open=c.requests.find(x=>x.status==='open');
- $('#civicCount').textContent=open?'● 1':'';
+ $('#civicCount').textContent=open||state.fireEvents.active?'● 1':'';
  const metric=stats(),coverageText=Object.entries(metric.civicCoverage).map(([key,v])=>'<span>'+CIVIC_SERVICES[key].name+': '+v.percent+'%</span>').join('');
  let html='<div class="civic-balance"><span>Nível '+metric.cityLevel.level+' · '+metric.cityLevel.name+'</span>'+coverageText+'<span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Caixa municipal: '+state.money.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
+ const incident=state.fireEvents.active;
+ if(incident){const station=respondingStation(incident.x,incident.y);
+  html+='<article class="civic-issue"><strong>🚨 Incêndio em '+({house:'residência',tower:'prédio',shop:'comércio',factory:'indústria',workshop:'oficina'}[incident.kind])+'</strong><p>Bairro ('+(incident.x+1)+', '+(incident.y+1)+'). Prazo até o dia '+incident.deadline+'. Sem resposta: −450 moedas e −5 pontos de aprovação.</p><button type="button" class="civic-choice" id="dispatchFire" '+(!station||state.money<180?'disabled':'')+'><strong>🚒 Mobilizar bombeiros · 180 moedas</strong><small>'+(station?'Quartel a '+station.dist+' lotes · aprovação +3':'Sem quartel operacional no alcance')+'</small></button></article>';
+ }
  if(open){
   const issue=CIVIC_ISSUES[open.type];
   html+='<article class="civic-issue"><strong>📣 '+issue.title+'</strong><p>'+issue.message+'</p><small>Solicitação recebida no dia '+open.day+'</small></article>';
@@ -512,7 +570,7 @@ function closeCivic(){$('#civicPanel').classList.remove('open');$('#civicPanel')
 $('#civicOpen').addEventListener('click',openCivic);
 $('#civicClose').addEventListener('click',closeCivic);
 $('#civicPanel').addEventListener('click',e=>{if(e.target.id==='civicPanel')closeCivic();});
-$('#civicBody').addEventListener('click',e=>{const btn=e.target.closest('[data-civic-choice]');if(btn)resolveCivic(Number(btn.dataset.civicId),btn.dataset.civicChoice);});
+$('#civicBody').addEventListener('click',e=>{if(e.target.closest('#dispatchFire')){dispatchFire();return;}const btn=e.target.closest('[data-civic-choice]');if(btn)resolveCivic(Number(btn.dataset.civicId),btn.dataset.civicChoice);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#civicPanel').classList.contains('open'))closeCivic();});
 
 const MISSION_DEFS=[
@@ -520,7 +578,8 @@ const MISSION_DEFS=[
  {id:'first_homes',name:'Um novo bairro',label:'Construa 5 residências',type:'house',required:5,dollars:120,gems:3,rare:'alloy'},
  {id:'public_safety',name:'Cidade protegida',label:'Construa uma unidade policial e uma de bombeiros',type:'safety',required:2,dollars:180,gems:4,rare:'blueprint'},
  {id:'urban_education',name:'Futuro da cidade',label:'Construa uma escola e alcance nível 2',type:'education',required:2,dollars:150,gems:4,rare:'alloy'},
- {id:'city_level3',name:'Cidade em crescimento',label:'Alcance nível 3',type:'level',required:3,dollars:280,gems:6,rare:'blueprint'}
+ {id:'city_level3',name:'Cidade em crescimento',label:'Alcance nível 3',type:'level',required:3,dollars:280,gems:6,rare:'blueprint'},
+ {id:'fire_rescue',name:'Resposta rápida',label:'Controle 2 incêndios com bombeiros',type:'fire_rescue',required:2,dollars:240,gems:4,rare:'alloy'}
 ];
 const BUILD_UNLOCK={school:2,police:2,hospital:3,fire:3,tower:3};
 function migrateProgress(){
@@ -542,6 +601,7 @@ function missionScore(m){
   case 'safety':return Math.min(1,police)+Math.min(1,fire);
   case 'education':return Math.min(1,school)+(stats().cityLevel.level>=2?1:0);
   case 'level':return stats().cityLevel.level;
+  case 'fire_rescue':return state.fireEvents?.rescued||0;
   default:return 0;
  }
 }
@@ -606,7 +666,7 @@ function stats(){
  const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts+civicCosts+buildingSites('factory').length*16+buildingSites('workshop').length*12;
  return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational,civicCoverage,cityLevel:cityLevel(population)};
 }
-function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
+function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')||state.fireEvents.active?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
 let w=0,h=0,dpr=1;const touches=new Map();let pinchDistance=0;function resize(){const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}new ResizeObserver(resize).observe(stage);
 function project(x,y){const a=20*zoom,b=10*zoom;return {x:ox+(x-y)*a,y:oy+(x+y)*b};}
 function unproject(px,py){const a=20*zoom,b=10*zoom,u=(px-ox)/a,v=(py-oy)/b;return {x:Math.floor((u+v)/2),y:Math.floor((v-u)/2)};}
@@ -883,6 +943,10 @@ function draw(){
  }
 }
 if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=project(x,y);ctx.save();ctx.font=`${14*zoom}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚠',p.x,p.y-7*zoom);ctx.restore();}}}
+ if(state.fireEvents.active){const fire=state.fireEvents.active,p=project(fire.x,fire.y),pulse=Math.sin(Date.now()/280)*3*zoom;
+  ctx.save();ctx.textAlign='center';ctx.font=(24*zoom)+'px sans-serif';ctx.shadowColor='#ff5b22';ctx.shadowBlur=12*zoom;
+  ctx.fillText('🔥',p.x,p.y-30*zoom-pulse);ctx.restore();
+ }
  if(hover&&hover.x>=0&&hover.y>=0&&hover.x<N&&hover.y<N){
  const {x,y}=hover,p=project(x,y),a=20*zoom,b=10*zoom,locked=!landUnlocked(x,y);
  poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],locked?'#ffd07744':'#f8d77b55',locked?'#ffbd73':'#ffea9e',2);
@@ -906,7 +970,7 @@ function clickTile(x,y){
  if(selected==='bulldoze'){
   if(!old){notify('Não há construção para demolir.');return;}
   if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}
-  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];delete state.residences[x+','+y];delete state.publicWorks[x+','+y];notify('Construção removida.');
+  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];delete state.residences[x+','+y];delete state.publicWorks[x+','+y];if(state.fireEvents.active?.x===x&&state.fireEvents.active?.y===y)state.fireEvents.active=null;notify('Construção removida.');
  }else{
   if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}
   if(BUILD_UNLOCK[selected]&&stats().cityLevel.level<BUILD_UNLOCK[selected]){notify('Construção desbloqueada no nível '+BUILD_UNLOCK[selected]+'.');return;}
@@ -974,8 +1038,8 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  setMenu(false);
 }));
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateProgress();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('Obra pública concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;generateCivicIssue();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('Obra pública concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
