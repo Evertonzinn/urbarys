@@ -54,8 +54,8 @@ export function createWorld({container,getState,onTile,onMessage}){
  roadTexture.colorSpace=THREE.SRGBColorSpace;
  const roadGeometry=geometry.clone(),roadPositions=roadGeometry.attributes.position;
  for(let i=0;i<roadPositions.count;i++)roadPositions.setY(i,roadPositions.getY(i)+.065);
- const roadSurface=new THREE.Mesh(roadGeometry,new THREE.MeshBasicMaterial({map:roadTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
- roadSurface.renderOrder=2;scene.add(roadSurface);
+ const roadSurface=new THREE.Mesh(roadGeometry,new THREE.MeshStandardMaterial({map:roadTexture,transparent:true,roughness:.96,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ roadSurface.renderOrder=2;roadSurface.receiveShadow=true;scene.add(roadSurface);
  function paintRoads(grid){
   const ctx=roadContext,c=32;
   ctx.clearRect(0,0,1024,1024);
