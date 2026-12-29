@@ -64,7 +64,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
    if(!allowed(x,y)){box(built,1.96,.045,1.96,locked,pos.x,h+.022,pos.z,false);continue;}
-   if(t==='road'){roadXY.push({x,y,...pos,h});continue;}
+   if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
     if(t==='park'){box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
       for(const [dx,dz] of [[-.5,-.5],[.5,.5]]){
@@ -89,8 +89,8 @@ export function createWorld({container,getState,onTile,onMessage}){
   // Ruas conectadas geometricamente, com cruzamentos sem peças sobrepostas.
   for(const road of roadXY){
    box(built,1.92,.065,1.92,asphalt,road.x,road.h+.06,road.z,false);
-   for(const [dx,dy] of [[1,0],[0,1]])if(grid[road.y+dy]?.[road.x+dx]==='road'){
-    const to=locate(road.x+dx,road.y+dy),yy=(road.h+elevation(to.x,to.z))/2+.085;
+   for(const [dx,dy] of [[1,0],[0,1]])if(grid[road.ty+dy]?.[road.tx+dx]==='road'){
+    const to=locate(road.tx+dx,road.ty+dy),yy=(road.h+elevation(to.x,to.z))/2+.085;
     if(dx)box(built,2.05,.035,.11,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
     else box(built,.11,.035,2.05,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
    }
