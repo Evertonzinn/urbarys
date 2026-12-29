@@ -128,11 +128,20 @@
 .residence-upgrade{background:#d7ad5d;color:#1e2d32;font-weight:800;border:0;border-radius:10px;padding:12px;min-height:44px}
 .residence-upgrade:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.residence-panel{align-items:flex-end;padding:0}.residence-dialog{width:100%;border-radius:18px 18px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+
+.civic-trigger{position:absolute;left:15px;top:79px;z-index:7;background:#102e3fe9;border:1px solid #618b94;color:#f7f1d6;border-radius:12px;padding:10px 13px;min-height:44px;box-shadow:0 6px 24px #0005}
+.civic-trigger strong{color:#ffd489}.civic-panel{display:none;position:fixed;inset:0;background:#07151bba;z-index:28;align-items:center;justify-content:center;padding:14px}.civic-panel.open{display:flex}
+.civic-dialog{width:min(510px,100%);max-height:88dvh;overflow:auto;border-radius:19px;background:#173441;border:1px solid #5c7e88;box-shadow:0 18px 65px #0009;padding:18px}
+.civic-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.civic-head h2{margin:0;font-size:20px}.civic-subtitle{font-size:12px;color:#bbd3d8;margin:12px 0}
+.civic-issue{background:#254653;border:1px solid #52717b;border-radius:13px;padding:14px;margin:12px 0}.civic-issue p{font-size:13px;color:#e0eaeb;line-height:1.55}.civic-issue small{color:#b0cbd0}
+.civic-options{display:grid;gap:8px}.civic-choice{width:100%;min-height:58px;text-align:left;padding:11px 13px;background:#294d58;border:1px solid #62818a;border-radius:12px;color:#f2f9f9}.civic-choice strong,.civic-choice small{display:block}.civic-choice small{font-size:11px;color:#c3d4d7;margin-top:3px}.civic-choice:disabled{opacity:.42;cursor:not-allowed}
+.civic-balance{display:flex;flex-wrap:wrap;gap:8px}.civic-balance span{background:#264b58;border-radius:9px;padding:8px;font-size:12px}
+@media(max-width:700px){.civic-trigger{top:65px;left:9px;padding:8px 10px;font-size:12px}.civic-panel{align-items:flex-end;padding:0}.civic-dialog{border-radius:18px 18px 0 0;max-height:89dvh}}
 </style>
 </head>
 <body><div class="app">
 <header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
-<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
+<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><button type="button" class="civic-trigger" id="civicOpen">🏛️ Prefeitura <strong id="civicCount"></strong></button><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
  <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><div class="drawer-actions"><button class="production-open" id="economyOpen" type="button">📦 Produção</button><button class="secondary" id="pause">⏸ Pausar</button><button class="secondary" id="reset">Nova cidade</button></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
  <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="industria" data-tool="factory"><strong>🏭 Fábrica</strong><small>💰 900 · matérias-primas</small></button><button class="tool" data-category="industria" data-tool="workshop"><strong>🧰 Oficina de produção</strong><small>💰 750 · produtos</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
@@ -147,6 +156,7 @@
  </nav>
 <footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"></div></footer>
 </div>
+<section class="civic-panel" id="civicPanel" aria-hidden="true"><div class="civic-dialog" role="dialog" aria-modal="true" aria-labelledby="civicTitle"><header class="civic-head"><h2 id="civicTitle">🏛️ Prefeitura</h2><button type="button" class="economy-close" id="civicClose">✕ Fechar</button></header><div id="civicBody"></div></div></section>
 <section class="residence-panel" id="residencePanel" aria-hidden="true">
  <div class="residence-dialog" role="dialog" aria-modal="true" aria-labelledby="residenceTitle">
  <header class="residence-head"><h2 id="residenceTitle">🏠 Residência</h2><button type="button" class="economy-close" id="residenceClose">✕ Fechar</button></header>
@@ -392,6 +402,71 @@ $('#residenceClose').addEventListener('click',closeResidence);
 $('#residencePanel').addEventListener('click',e=>{if(e.target.id==='residencePanel')closeResidence();});
 $('#residenceBody').addEventListener('click',e=>{if(e.target.closest('#startUpgrade'))upgradeResidence();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selectedResidence)closeResidence();});
+
+const CIVIC_ISSUES={
+ services:{title:'Serviços essenciais',message:'Os moradores relatam falhas de abastecimento e exigem investimentos na infraestrutura.',cost:850,impact:7},
+ jobs:{title:'Emprego e renda',message:'Famílias reclamam da falta de oportunidades de trabalho na cidade.',cost:650,impact:5},
+ roads:{title:'Mobilidade urbana',message:'Motoristas pedem vias melhores e mais investimentos em mobilidade.',cost:480,impact:4},
+ education:{title:'Educação',message:'Moradores solicitam recursos adicionais para educação e formação profissional.',cost:700,impact:5}
+};
+function migrateCivic(){
+ if(!state.civic||typeof state.civic!=='object'||Array.isArray(state.civic))state.civic={};
+ const c=state.civic;
+ c.approval=Number.isFinite(c.approval)?Math.max(0,Math.min(100,Math.round(c.approval))):70;
+ c.lastDay=Number.isSafeInteger(c.lastDay)?Math.max(0,c.lastDay):state.day;
+ c.serial=Number.isSafeInteger(c.serial)?Math.max(0,c.serial):0;
+ c.requests=Array.isArray(c.requests)?c.requests.filter(x=>x&&CIVIC_ISSUES[x.type]&&Number.isInteger(x.id)&&['open','resolved','delayed'].includes(x.status)).slice(-20):[];
+ c.funds=Number.isFinite(c.funds)?Math.max(0,Math.round(c.funds)):0;
+}
+migrateCivic();
+function generateCivicIssue(){
+ const c=state.civic;
+ if(state.day-c.lastDay<5||c.requests.some(x=>x.status==='open'))return;
+ const metrics=stats(),kind=Object.values(metrics.servicePercent).some(n=>n<95)?'services':metrics.population>55&&metrics.happiness<68?'jobs':state.day%2===0?'roads':'education';
+ c.serial++;c.requests.push({id:c.serial,type:kind,status:'open',day:state.day});
+ c.requests=c.requests.slice(-20);c.lastDay=state.day;notify('🏛️ Nova solicitação da população');
+}
+function resolveCivic(id,choice){
+ const c=state.civic,request=c.requests.find(x=>x.id===id&&x.status==='open');
+ if(!request)return;
+ const issue=CIVIC_ISSUES[request.type],cost=issue.cost;
+ if(choice==='invest'){
+  if(state.money<cost)return notify('Caixa insuficiente para financiar a medida.');
+  state.money-=cost;c.approval=Math.min(100,c.approval+issue.impact);
+ }else if(choice==='reallocate'){
+  if(state.money<Math.ceil(cost*.35))return notify('Caixa insuficiente para remanejar recursos.');
+  state.money-=Math.ceil(cost*.35);c.funds+=Math.ceil(cost*.45);c.approval=Math.min(100,c.approval+2);
+ }else if(choice==='delay'){
+  c.approval=Math.max(0,c.approval-issue.impact);c.funds+=Math.ceil(cost*.15);
+ }else return;
+ request.status=choice==='delay'?'delayed':'resolved';request.decision=choice;
+ request.resolvedDay=state.day;
+ save();display();renderCivic();notify('Decisão registrada na prefeitura.');
+}
+function renderCivic(){
+ const c=state.civic,open=c.requests.find(x=>x.status==='open');
+ $('#civicCount').textContent=open?'● 1':'';
+ let html='<div class="civic-balance"><span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Reserva pública: '+c.funds.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
+ if(open){
+  const issue=CIVIC_ISSUES[open.type];
+  html+='<article class="civic-issue"><strong>📣 '+issue.title+'</strong><p>'+issue.message+'</p><small>Solicitação recebida no dia '+open.day+'</small></article>';
+  html+='<div class="civic-options"><button class="civic-choice" data-civic-choice="invest" data-civic-id="'+open.id+'" '+(state.money<issue.cost?'disabled':'')+'><strong>✅ Financiar a solução</strong><small>−'+issue.cost+' moedas · aprovação +'+issue.impact+' pontos</small></button>';
+  html+='<button class="civic-choice" data-civic-choice="reallocate" data-civic-id="'+open.id+'" '+(state.money<Math.ceil(issue.cost*.35)?'disabled':'')+'><strong>🔁 Remanejar orçamento</strong><small>−'+Math.ceil(issue.cost*.35)+' moedas · aprovação +2 · reserva futura aumenta</small></button>';
+  html+='<button class="civic-choice" data-civic-choice="delay" data-civic-id="'+open.id+'"><strong>⏳ Adiar a solicitação</strong><small>Sem gasto imediato · aprovação −'+issue.impact+' pontos</small></button></div>';
+ }else{
+  html+='<article class="civic-issue"><strong>Sem solicitações pendentes</strong><p>Acompanhe a cidade. Novas demandas surgem conforme os dias avançam.</p></article>';
+ }
+ const history=c.requests.filter(x=>x.status!=='open').slice(-4).reverse();
+ if(history.length)html+='<p class="civic-subtitle">Últimas decisões</p>'+history.map(x=>'<p class="civic-subtitle">Dia '+x.resolvedDay+' · '+CIVIC_ISSUES[x.type].title+' · '+({invest:'Financiamento',reallocate:'Remanejamento',delay:'Adiada'}[x.decision]||'Concluída')+'</p>').join('');
+ $('#civicBody').innerHTML=html;
+}
+function openCivic(){$('#civicPanel').classList.add('open');$('#civicPanel').setAttribute('aria-hidden','false');renderCivic();$('#civicClose').focus();}
+function closeCivic(){$('#civicPanel').classList.remove('open');$('#civicPanel').setAttribute('aria-hidden','true');$('#civicOpen').focus();}
+$('#civicOpen').addEventListener('click',openCivic);
+$('#civicClose').addEventListener('click',closeCivic);
+$('#civicPanel').addEventListener('click',e=>{if(e.target.id==='civicPanel')closeCivic();});
+$('#civicBody').addEventListener('click',e=>{const btn=e.target.closest('[data-civic-choice]');if(btn)resolveCivic(Number(btn.dataset.civicId),btn.dataset.civicChoice);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#civicPanel').classList.contains('open'))closeCivic();});
 let networkDirty=true,networkCache=null;function invalidate(){networkDirty=true;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('#saved').textContent='● Salvo localmente';}catch{$('#saved').textContent='⚠ Salvamento indisponível';}}
 function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2300);}
@@ -419,13 +494,13 @@ function stats(){
  const c=coverage();let roads=0,homes=0,towers=0,shops=0,parks=0,activeHomes=0,activeTowers=0,activeShops=0;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=state.grid[y][x],id=y*N+x;if(a==='road')roads++;if(a==='house'){homes++;if(c.operational.has(id))activeHomes+=residenceCapacity(x,y);}if(a==='tower'){towers++;if(c.operational.has(id))activeTowers++;}if(a==='shop'){shops++;if(c.operational.has(id))activeShops++;}if(a==='park')parks++;}
  const housing=activeHomes+activeTowers*30,jobs=activeShops*24,employment=housing?Math.min(1,(jobs+25)/housing):1;
- const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16)));
+ const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16+((state.civic?.approval??70)-70)*.12)));
  const population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70);
  const utilityCosts=Object.keys(UTILITIES).reduce((v,k)=>v+c.sites[k].length*UTILITIES[k].upkeep,0);
  const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts+buildingSites('factory').length*16+buildingSites('workshop').length*12;
  return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational};
 }
-function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
+function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')?'● 1':'';for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
 let w=0,h=0,dpr=1;const touches=new Map();let pinchDistance=0;function resize(){const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}new ResizeObserver(resize).observe(stage);
 function project(x,y){const a=20*zoom,b=10*zoom;return {x:ox+(x-y)*a,y:oy+(x+y)*b};}
 function unproject(px,py){const a=20*zoom,b=10*zoom,u=(px-ox)/a,v=(py-oy)/b;return {x:Math.floor((u+v)/2),y:Math.floor((v-u)/2)};}
@@ -694,8 +769,8 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  setMenu(false);
 }));
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();migrateCivic();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;generateCivicIssue();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
