@@ -449,14 +449,14 @@ function assetStructure(x,y,t){
  const p=project(x,y),s=zoom,cx=p.x,base=p.y+18*s;
  let id;
  const variant=(x*31+y*17+x*y)%3;
- if(t==='house')id='house'+variant;
+ if(t==='house'){const level=residenceLevel(x,y);id=level===3?'tower0':'house'+level;}
  else if(t==='tower')id='tower'+(variant%2);
  else if(t==='shop'||t==='workshop')id='shop'+(variant%2);
  else if(t==='factory')id='power';
  else if(t==='park')id='park';
  else if(['power','water','sewage'].includes(t))id=t;
  else return false;
- const width=(t==='house'?43:t==='tower'?48:t==='shop'||t==='workshop'?47:t==='park'?46:56)*s;
+ const width=(t==='house'?(residenceLevel(x,y)===3?48:43):t==='tower'?48:t==='shop'||t==='workshop'?47:t==='park'?46:56)*s;
  // Altura proporcional ao aspecto original, nunca esticar edifícios.
  return spriteDraw(id,cx,base,width);
 }
