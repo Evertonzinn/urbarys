@@ -684,9 +684,9 @@ function drawRoadNetwork(){
   line(px,py-7*s,px-5*s,py-9*s,'#57666b',1.5*s);
   ctx.save();ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.ellipse(px-5*s,py-9*s,2.8*s,1.5*s,0,0,Math.PI*2);ctx.fill();
   if(currentWeather().name==='Noite'){
-   const glow=ctx.createRadialGradient(px-5*s,py-9*s,1,px-5*s,py-9*s,22*s);
-   glow.addColorStop(0,'#ffe6a080');glow.addColorStop(1,'#ffe6a000');
-   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px-5*s,py-9*s,22*s,0,Math.PI*2);ctx.fill();
+   const glow=ctx.createRadialGradient(px-5*s,py-9*s,0,px-5*s,py-9*s,7*s);
+   glow.addColorStop(0,'#ffe8ac40');glow.addColorStop(.45,'#ffe8ac18');glow.addColorStop(1,'#ffe8ac00');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px-5*s,py-9*s,7*s,0,Math.PI*2);ctx.fill();
   }ctx.restore();
  }
 }
@@ -702,12 +702,6 @@ function renderClimate(){
  const stage=currentWeather();
  if(stage.tint){
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=stage.tint;ctx.globalAlpha=stage.name==='Noite'?.56:.29;ctx.fillRect(0,0,w,h);ctx.restore();
- }
- if(stage.name==='Noite'){
-  ctx.save();ctx.globalCompositeOperation='screen';
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(['house','tower','shop','power','water'].includes(state.grid[y][x])){
-   const p=project(x,y);ctx.fillStyle='#e9ba6388';ctx.beginPath();ctx.ellipse(p.x,p.y+3*zoom,10*zoom,4*zoom,0,0,Math.PI*2);ctx.fill();
-  }ctx.restore();
  }
  if(stage.name==='Chuva'){
   ctx.save();ctx.strokeStyle='#c1e4f788';ctx.lineWidth=.8;const t=Date.now()/11;
