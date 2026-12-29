@@ -1,54 +1,41 @@
-# URBARYS v0.6 — Ruas contínuas e interface mobile
+# URBARYS v0.7 — Produção, armazém e mercado
 
-City builder isométrico PWA, sem backend e sem dependências externas.
+Jogo PWA offline-first, sem backend. Os dados da cidade permanecem no localStorage, chave `urbarys-save-v1`.
 
-## Atualização v0.6
-- Ruas construídas como segmentos contínuos, conectando centros de células adjacentes. Curvas, T e cruzamentos não dependem de sprites rotacionados.
-- Asfalto, calçadas e sinalização são desenhados em camadas para diminuir emendas visíveis.
-- Menu de construção com categorias: vias, moradias, comércio, serviços, lazer e ações.
-- Barra inferior responsiva, áreas de toque e seleção clara da ferramenta ativa.
-- Os sprites continuam sendo usados nos edifícios, serviços e vegetação.
-- Nenhuma mudança no formato de salvamento ou simulação.
+## O que mudou na v0.7
+- Nova categoria **Produção** na barra de construção.
+- **Fábrica** (900 moedas) e **Oficina de produção** (750 moedas), ambas exigem rua adjacente.
+- **8 produtos**: madeira, metal, tijolos, plástico, tábuas, ferramentas, concreto e móveis.
+- Fábricas produzem os 4 recursos primários; oficinas fabricam 4 itens usando insumos do estoque.
+- Filas de produção persistentes: até 3 produtos por instalação; tempos em segundos baseados em relógio real, inclusive com aplicativo fechado.
+- Coleta manual de produtos prontos, capacidade total de 100 unidades no armazém.
+- Mercado NPC local com compra e venda por preços fixos. Não há multiplayer ou mercado online.
+- As fábricas e oficinas têm custo diário de manutenção.
+- Primeira migração do save concede 4 madeiras, 3 metais e 3 tijolos; mantém mapa, caixa, dias e redes urbanas.
+- Demolir uma instalação cancela sua fila de produção sem devolver insumos.
+- No modo **Inspecionar**, clique numa fábrica ou oficina para abrir sua fila.
 
-## Assets v0.5
-- Os spritesheets originais são carregados de `assets/` e recortados pelo renderizador Canvas.
-- Casas, torres, comércio, parques, centrais, árvores e ruas utilizam arte externa.
-- Mantém fallback vetorial caso um PNG não esteja disponível.
-- O PWA inclui os quatro spritesheets no cache offline.
-- Os assets foram gerados por IA e precisam de refinamento editorial nas bordas e nas transições viárias.
-
-## Melhorias visuais v0.4
-- Edifícios com fachadas fechadas, telhado geométrico, janelas e portas acompanhando a perspectiva.
-- Centrais de infraestrutura com silhuetas diferentes e sinalização proporcional.
-- Fundação e sombra nos lotes para melhor percepção de profundidade.
-- Cidade salva e simulação da v0.3 preservadas.
-
-## Novidades v0.3
-- Estradas desenhadas como malha conectada, com pontas, curvas, T e cruzamentos.
-- Terreno renderizado antes das vias para evitar descontinuidade visual.
-- Centrais elétricas, de abastecimento de água e de tratamento de esgoto.
-- Serviços distribuídos por ruas contíguas; cada rede tem alcance e capacidade próprios.
-- Moradias e comércios só operam com energia, água e esgoto.
-- Indicadores de cobertura, alertas sobre construções e inspeção de necessidades.
-- Custos diários de manutenção de cada infraestrutura.
-- Migração que preserva o progresso na chave `urbarys-save-v1` e concede bônus único de 6.500 moedas.
-
-## Instalação no Debian
+## Rodar / atualizar
 ```bash
 cd /mnt/ows-data/urbarys
 git pull --ff-only origin main
 python3 -m http.server 5173 --bind 127.0.0.1
 ```
+Abra http://127.0.0.1:5173 no Debian, atualize com Ctrl+Shift+R. Para PWA instalado, feche e reabra se necessário.
 
-Use Ctrl+Shift+R no navegador após o pull. Se estiver aberto como PWA instalado, feche e reabra para atualização.
+## Homologação
+1. Antes de atualizar, faça backup opcional do save: nas ferramentas do navegador, Local Storage, chave `urbarys-save-v1`.
+2. Confirme que a cidade anterior (ruas, edifícios, caixa, dia) permaneceu.
+3. Construa uma fábrica junto a uma rua e abra **📦 Produção**.
+4. Produza madeira; aguarde a conclusão e colete no armazém.
+5. Construa uma oficina, fabrique tábuas com 2 madeiras.
+6. Faça operações de compra/venda no mercado, confira o caixa e o estoque.
+7. Coloque 3 itens na fila e verifique que um quarto é recusado.
+8. Atualize a página durante uma produção e confira que o tempo e a fila persistem.
+9. Teste armazém cheio, saldo insuficiente e demolição de instalação com fila.
+10. No celular, valide menu Produção, painel modal, rolagem e coleta.
 
-## Teste de aceitação
-1. Construa ruas em linha, curvas, T e cruzamentos e observe a conexão.
-2. Coloque uma central de cada serviço ao lado das ruas.
-3. Conecte essas ruas às casas; confira os indicadores de energia, água e esgoto.
-4. Demola uma rua que conecta a central; confirme a queda na cobertura.
-5. Inspecione imóveis sem serviços.
-6. Atualize a página e verifique se dinheiro, mapa e dias permanecem.
-
-## Limitação explícita
-A distribuição dos serviços usa a rede viária, não cabos nem tubulações individuais. O modelo de infraestrutura é propositalmente simplificado nesta versão. O estado da cidade é armazenado no navegador, não sincronizado entre dispositivos.
+## Limites desta etapa
+- Evolução de residências por materiais e reclamações de cidadãos são fases posteriores, ainda não implementadas.
+- Produtos não são consumidos automaticamente pela cidade; o usuário controla produção, coleta e comércio.
+- A simulação não é sincronizada entre dispositivos. Não limpe dados do navegador sem exportar o save.
