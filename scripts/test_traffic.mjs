@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {planTraffic,advanceTraffic,trafficReport,hasSignal,signalGreen} from '../traffic-routing.js';
+
+const grid=Array.from({length:7},()=>Array(7).fill(null));
+for(let x=1;x<=5;x++)grid[3][x]='road';
+for(let y=1;y<=5;y++)grid[y][3]='road';
+grid[2][1]='house';
+grid[2][5]='shop';
+
+assert.equal(hasSignal(grid,3,3),true);
+assert.equal(hasSignal(grid,2,3),false);
+assert.equal(trafficReport(grid).intersections,1);
+assert.notEqual(signalGreen(grid,3,3,'x',0),signalGreen(grid,3,3,'y',0));
+
+const plan=planTraffic(grid);
+assert.ok(plan.some(actor=>actor.kind==='car'));
+for(const actor of plan)for(const point of actor.path)
+ assert.equal(grid[point.y][point.x],'road');
+
+const car={kind:'car',path:[{x:2,y:3},{x:3,y:3},{x:4,y:3}],speed:.6,offset:0};
+const runtime={};
+let stopped=false,resumed=false;
+for(let frame=0;frame<420;frame++){
+ const position=advanceTraffic(car,runtime,.05,frame*.05,grid);
+ assert.ok(Number.isFinite(position.x)&&Number.isFinite(position.y));
+ if(position.stopped)stopped=true;
+ if(stopped&&position.x>3.05)resumed=true;
+}
+assert.equal(stopped,true,'Car must stop for a red signal');
+assert.equal(resumed,true,'Car must resume after the signal opens');
+
+grid[3][4]=null;
+assert.equal(planTraffic(grid).some(actor=>actor.kind==='car'),false,'Disconnected roads must not carry traffic');
+console.log('URBARYS traffic: signals, red/green, connectivity and congestion OK');
