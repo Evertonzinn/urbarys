@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planTraffic,advanceTraffic,trafficReport,hasSignal,signalGreen} from '../traffic-routing.js';
+import {planTraffic,advanceTraffic,advanceFleet,trafficReport,hasSignal,signalGreen} from '../traffic-routing.js';
 
 const grid=Array.from({length:7},()=>Array(7).fill(null));
 for(let x=1;x<=5;x++)grid[3][x]='road';
@@ -28,6 +28,24 @@ for(let frame=0;frame<420;frame++){
 }
 assert.equal(stopped,true,'Car must stop for a red signal');
 assert.equal(resumed,true,'Car must resume after the signal opens');
+
+// Multiple vehicles and buses must keep a headway rather than occupying the same position.
+const queueGrid=Array.from({length:7},()=>Array(7).fill(null));
+for(let x=1;x<=5;x++)queueGrid[3][x]='road';
+queueGrid[2][1]='house';
+queueGrid[2][2]='house';
+queueGrid[2][5]='shop';
+const fleet=planTraffic(queueGrid).map(route=>({route,runtime:{}}));
+assert.ok(fleet.some(a=>a.route.kind==='bus'),'Residential corridors need public transit');
+let queued=0;
+for(let frame=0;frame<800;frame++){
+ const positions=advanceFleet(fleet,.05,frame*.05,queueGrid);
+ for(const p of positions)if(p){
+  assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
+  if(p.queued)queued++;
+ }
+}
+assert.ok(queued>0,'Cars must form queues on a busy shared route');
 
 grid[3][4]=null;
 assert.equal(planTraffic(grid).some(actor=>actor.kind==='car'),false,'Disconnected roads must not carry traffic');
