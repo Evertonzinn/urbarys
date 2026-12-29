@@ -1,8 +1,14 @@
-# URBARYS v0.3 — Infraestrutura urbana
+# URBARYS v0.4 — Visual e infraestrutura urbana
 
 City builder isométrico PWA, sem backend e sem dependências externas.
 
-## Novidades
+## Melhorias visuais v0.4
+- Edifícios com fachadas fechadas, telhado geométrico, janelas e portas acompanhando a perspectiva.
+- Centrais de infraestrutura com silhuetas diferentes e sinalização proporcional.
+- Fundação e sombra nos lotes para melhor percepção de profundidade.
+- Cidade salva e simulação da v0.3 preservadas.
+
+## Novidades v0.3
 - Estradas desenhadas como malha conectada, com pontas, curvas, T e cruzamentos.
 - Terreno renderizado antes das vias para evitar descontinuidade visual.
 - Centrais elétricas, de abastecimento de água e de tratamento de esgoto.
