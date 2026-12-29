@@ -643,6 +643,17 @@ function drawRoadNetwork(){
  for(const [x,y] of roads)if(!roadNeighbors(x,y).some(Boolean)){
   const c=center(x,y);line(c.x-5*zoom,c.y-2.5*zoom,c.x+5*zoom,c.y+2.5*zoom,'#f1dca7',1.1*zoom,[2.5*zoom,3*zoom]);
  }
+ for(let i=0;i<roads.length;i+=5){
+  const [x,y]=roads[i],p=center(x,y),s=zoom,px=p.x+10*s,py=p.y-8*s;
+  line(px,py+12*s,px,py-7*s,'#57666b',2*s);
+  line(px,py-7*s,px-5*s,py-9*s,'#57666b',1.5*s);
+  ctx.save();ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.ellipse(px-5*s,py-9*s,2.8*s,1.5*s,0,0,Math.PI*2);ctx.fill();
+  if(currentWeather().name==='Noite'){
+   const glow=ctx.createRadialGradient(px-5*s,py-9*s,1,px-5*s,py-9*s,22*s);
+   glow.addColorStop(0,'#ffe6a080');glow.addColorStop(1,'#ffe6a000');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px-5*s,py-9*s,22*s,0,Math.PI*2);ctx.fill();
+  }ctx.restore();
+ }
 }
 
 // Ciclo visual de 4 fases e chuva. Os dias econômicos permanecem independentes.
@@ -668,20 +679,54 @@ function renderClimate(){
   for(let i=0;i<95;i++){const x=(i*67.37+t*.3)%w,y=(i*97.83+t*1.1)%h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+14);ctx.stroke();}ctx.restore();
  }
 }
+function drawConstruction2D(x,y,info){
+ const p=project(x,y),s=zoom,cx=p.x,cy=p.y+9*s,duration=HOUSE_UPGRADES[info.level].seconds*1000;
+ const progress=Math.max(0,Math.min(1,1-(info.readyAt-Date.now())/duration)),phase=Math.min(3,Math.floor(progress*4));
+ const rise=phase===0?2:phase===1?12:phase===2?23:30;
+ poly([[cx,cy-4*s],[cx+16*s,cy+3*s],[cx,cy+10*s],[cx-16*s,cy+3*s]],'#aeb5a2','#d8d6b3',.7*s);
+ if(phase>0)isoBlock(cx,cy+5*s,rise*s,13,6,'#a6aaa4','#778c8d','#c9cdba',s);
+ const top=cy-(rise+9)*s;
+ for(const dx of [-13,13]){
+  line(cx+dx*s,cy+9*s,cx+dx*s,top-5*s,'#c5a56e',1.25*s);
+ }
+ for(const dy of [0,9,18]){
+  if(dy>rise+6)continue;
+  line(cx-14*s,cy-dy*s,cx+14*s,cy-dy*s,'#8faaa5',1*s);
+ }
+ const mastX=cx+19*s,mastY=cy-41*s;
+ line(mastX,cy+8*s,mastX,mastY,'#e1b954',2.2*s);
+ const swing=Math.sin(Date.now()/1600)*2.5*s;
+ line(mastX-23*s,mastY+swing,mastX+14*s,mastY-swing,'#eacb6c',2*s);
+ line(mastX-17*s,mastY+swing,mastX-17*s,mastY+12*s,'#cbd5cb',.8*s);
+}
 function draw(){
  if(!w||!h)return;ctx.clearRect(0,0,w,h);ctx.save();
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
- const p=project(x,y),locked=!landUnlocked(x,y),n=(x*13+y*17+x*y*3)%11;
- const green=n<2?'#4b956c':n<5?'#549d75':'#5da580';
- diamond(x,y,locked?'#537e73':green,locked?'#608c80':'#71ac8a');
- if(locked){
-  const a=20*zoom,b=10*zoom;poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],'#c1d7af20','#0000',0);
- }else if(n===0&&!state.grid[y][x]){
-  line(p.x-3*zoom,p.y+8*zoom,p.x+3*zoom,p.y+11*zoom,'#7ab78e',.75*zoom);
+ // Superfície isométrica contínua: a grade permanece lógica, não visual.
+ const corners=[project(0,0),project(N,0),project(N,N),project(0,N)];
+ ctx.beginPath();ctx.moveTo(corners[0].x,corners[0].y);
+ for(let k=1;k<4;k++)ctx.lineTo(corners[k].x,corners[k].y);ctx.closePath();
+ const g=ctx.createLinearGradient(corners[0].x,corners[0].y,corners[2].x,corners[2].y);
+ g.addColorStop(0,'#83b991');g.addColorStop(.46,'#639e7b');g.addColorStop(1,'#426f5c');
+ ctx.fillStyle=g;ctx.fill();
+ ctx.save();ctx.clip();
+ for(let i=0;i<160;i++){
+  const x=(i*67+19)%N,y=(i*41+7)%N,p=project(x+.35,y+.4);
+  const r=3+(i*13%17);
+  const patch=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,r*zoom*2.1);
+  patch.addColorStop(0,i%3===0?'#b8c49535':'#234f372d');patch.addColorStop(1,'#396a4300');
+  ctx.fillStyle=patch;ctx.beginPath();ctx.ellipse(p.x,p.y,r*zoom*2,r*zoom,0,0,Math.PI*2);ctx.fill();
  }
-}
+ // Distritos não adquiridos permanecem no mesmo terreno, sem placas quadradas.
+ const shade=(polygon)=>{
+  ctx.beginPath();polygon.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+  ctx.fillStyle='#23434a32';ctx.fill();ctx.strokeStyle='#d2dcb36c';ctx.lineWidth=1.1*zoom;ctx.stroke();
+ };
+ if(!state.unlockedRegions.includes('east'))shade([project(LEGACY_N,0),project(N,0),project(N,LEGACY_N),project(LEGACY_N,LEGACY_N)]);
+ if(!state.unlockedRegions.includes('north'))shade([project(0,LEGACY_N),project(LEGACY_N,LEGACY_N),project(LEGACY_N,N),project(0,N)]);
+ if(!state.unlockedRegions.includes('southeast'))shade([project(LEGACY_N,LEGACY_N),project(N,LEGACY_N),project(N,N),project(LEGACY_N,N)]);
+ ctx.restore();
  drawRoadNetwork();
- const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile&&landUnlocked(x,y))decor(x,y);else if(tile!=='road'&&tile){structure(x,y,tile);if(tile==='house'){
+ const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile&&landUnlocked(x,y))decor(x,y);else if(tile!=='road'&&tile){if(tile==='house'&&activeConstruction(residenceData(x,y)))drawConstruction2D(x,y,residenceData(x,y));else structure(x,y,tile);if(tile==='house'){
  const info=residenceData(x,y),p=project(x,y);
  if(info.level>0||activeConstruction(info)){
   ctx.save();ctx.font=`bold ${Math.max(10,12*zoom)}px system-ui`;ctx.textAlign='center';
