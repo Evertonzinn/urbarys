@@ -62,7 +62,11 @@ export function createWorld({container,getState,onTile,onMessage}){
   ctx.fillStyle='#b2b8a9';
   for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road')ctx.fillRect(x*c+1,y*c+1,c-2,c-2);
   ctx.fillStyle='#394249';
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road')ctx.fillRect(x*c+3,y*c+3,c-6,c-6);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
+   // Canto levemente arredondado para não parecer uma placa retangular.
+   const px=x*c+3,py=y*c+3,r=5,w=c-6;
+   ctx.beginPath();ctx.roundRect(px,py,w,w,r);ctx.fill();
+  }
   // Emendas abertas para uma via contínua entre os centros.
   for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
    if(grid[y]?.[x+1]==='road'){
@@ -84,6 +88,12 @@ export function createWorld({container,getState,onTile,onMessage}){
   for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'&&
    [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy]?.[x+dx]==='road').length>=3){
    for(let k=0;k<4;k++)ctx.fillRect(x*c+7+k*5,y*c+4,3,9);
+  }
+  // Tampas de rua, pequenas marcações de borda e acabamento dos terminais.
+  ctx.fillStyle='#52616a';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
+   const n=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy]?.[x+dx]==='road').length;
+   if(n===1){ctx.beginPath();ctx.arc(x*c+16,y*c+16,3.2,0,Math.PI*2);ctx.fill();}
   }
   roadTexture.needsUpdate=true;
  }
@@ -367,13 +377,14 @@ export function createWorld({container,getState,onTile,onMessage}){
   // Semáforos compartilhados com a lógica de circulação; criados apenas em cruzamentos.
   const poleMetal=pbr(0x4b5c64,.6,.25);
   for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
-   const lx=road.x+.76,lz=road.z+.72,h=road.h;
-   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.25,7),poleMetal);
-   pole.position.set(lx,h+.65,lz);built.add(pole);
-   box(built,.19,.36,.14,poleMetal,lx,h+1.2,lz,false);
+   // Semáforos fora da faixa de rolamento e proporcionais aos edifícios.
+   const lx=road.x+.83,lz=road.z+.79,h=road.h;
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.018,.024,.94,7),poleMetal);
+   pole.position.set(lx,h+.49,lz);built.add(pole);
+   box(built,.135,.23,.12,poleMetal,lx,h+.99,lz,false);
    for(const axis of ['x','y']){
-    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.052,7,7),new THREE.MeshBasicMaterial({color:0x48d18a}));
-    mesh.position.set(lx+(axis==='x'?.105:0),h+1.24,lz+(axis==='y'?.084:0));
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.036,7,7),new THREE.MeshBasicMaterial({color:0x48d18a}));
+    mesh.position.set(lx+(axis==='x'?.072:0),h+1.02,lz+(axis==='y'?.067:0));
     built.add(mesh);signalIndicators.push({mesh,x:road.tx,y:road.ty,axis});
    }
   }
