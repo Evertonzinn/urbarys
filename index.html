@@ -8,7 +8,7 @@
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#ecf7fa;background:#0d1b25;font-synthesis:none}*{box-sizing:border-box}body{margin:0;overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f7c66c;outline-offset:2px}.app{height:100dvh;display:flex;flex-direction:column}.top{z-index:3;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 18px;background:#142d3a;border-bottom:1px solid #2e5260;box-shadow:0 5px 30px #0005}.brand{font-weight:900;font-size:20px;letter-spacing:-.5px}.brand small{display:block;font-weight:500;font-size:10px;color:#9fbfc8;letter-spacing:1.8px}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{padding:7px 12px;border:1px solid #355463;border-radius:12px;background:#1c3948;font-size:12px;color:#bbd3da}.stat b{display:block;color:white;font-size:16px;font-variant-numeric:tabular-nums}.workspace{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#244e60 0%,#102b37 65%,#10232e 100%)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.hint{position:absolute;left:14px;top:14px;max-width:290px;border-radius:12px;background:#112b36de;padding:12px 14px;color:#c1d8df;font-size:12px;line-height:1.5;pointer-events:none;border:1px solid #476677}.hint strong{color:#fff}.controls{position:absolute;right:14px;top:14px;display:flex;gap:6px}.controls button{background:#1c3a48;color:#fff;border:1px solid #4b6d7a;border-radius:10px;padding:9px 12px}.toolbar{z-index:3;display:flex;gap:9px;align-items:center;overflow-x:auto;padding:12px 14px;background:#142d3a;border-top:1px solid #355260;scrollbar-width:thin}.tool{background:#1b3d49;border:1px solid #416273;color:#d6e8ec;border-radius:12px;padding:9px 14px;min-width:116px;text-align:left;white-space:nowrap}.tool.active{border-color:#f5c56b;background:#42513f;box-shadow:inset 0 0 0 1px #f5c56b}.tool strong{display:block;font-size:13px}.tool small{display:block;font-size:11px;color:#b8cdd1;margin-top:3px}.toast{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#122936ef;box-shadow:0 6px 30px #0006;border:1px solid #648391;max-width:min(92vw,480px);text-align:center;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}.toast.show{opacity:1}.secondary{background:transparent;color:#c9e0e5;border:1px solid #486474;border-radius:10px;padding:9px 11px}.footer{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#142d3a;color:#a8c0c8;font-size:12px;border-top:1px solid #2b4a58}.footer .right{margin-left:auto}.footer button{font-size:12px}.badge{color:#a4e2bd}@media(max-width:650px){.top{padding:9px 10px}.brand{font-size:16px}.stats{gap:5px}.stat{padding:5px 8px;font-size:10px}.stat b{font-size:13px}.toolbar{padding:9px}.tool{min-width:105px}.hint{font-size:11px;max-width:208px;left:7px;top:7px;padding:8px}.controls{right:7px;top:7px}.footer{padding:7px 10px}.footer .hide-mobile{display:none}}
 
-/* v0.3: infraestrutura urbana e malha viária dinâmica */
+/* v0.4: edifícios sólidos e infraestrutura compacta */
 .workspace:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#acd7e609 0%,transparent 37%,#03131a35 100%)}
 .stat{backdrop-filter:blur(8px)}
 .controls button{min-width:42px;min-height:42px;font-weight:800}
@@ -76,58 +76,87 @@ function poly(pts,fill,stroke='#0000',line=1){ctx.beginPath();ctx.moveTo(pts[0][
 function diamond(x,y,fill,stroke){const p=project(x,y),a=20*zoom,b=10*zoom;poly([[p.x,p.y],[p.x+a,p.y+b],[p.x,p.y+2*b],[p.x-a,p.y+b]],fill,stroke||'#4a8a73',.8);return p;}
 function roadNeighbors(x,y){return [[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy])=>state.grid[y+dy]?.[x+dx]==='road');}
 function line(x1,y1,x2,y2,color,width,dash=[]){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
-function structure(x,y,t){const p=project(x,y),s=zoom,cy=p.y+10*s;
+function isoBlock(cx,ground,height,rx,ry,front,side,roof,s){
+ // Base e telhado são losangos fechados; laterais têm altura contínua.
+ const top=ground-height, P=(x,y)=>[cx+x*s,ground+y*s], T=(x,y)=>[cx+x*s,top+y*s];
+ poly([T(0,-ry),T(rx,0),T(0,ry),T(-rx,0)],roof,'#354b4e66',.65*s);
+ poly([T(0,ry),T(rx,0),P(rx,0),P(0,ry)],front,'#223e4a55',.65*s);
+ poly([T(-rx,0),T(0,ry),P(0,ry),P(-rx,0)],side,'#223e4a55',.65*s);
+ return {top,ground,cx,rx,ry,s};
+}
+function facadeWindow(cx,gy,ix,iy,side,lit,s){
+ const ox=side==='right'?ix:-ix,dy=side==='right'?iy:-iy;
+ const color=lit?'#ffe6a0':'#b3e3ed';
+ poly([[cx+ox*s,gy+dy*s],[cx+(ox+3)*s,gy+(dy+1.5)*s],[cx+(ox+3)*s,gy+(dy+6)*s],[cx+ox*s,gy+(dy+4.5)*s]],color,'#3a6673',.45*s);
+}
+function structure(x,y,t){
+ const p=project(x,y),s=zoom,cy=p.y+10*s,cx=p.x;
  if(t==='road'){
-  diamond(x,y,'#62777e','#8bada7');const links=roadNeighbors(x,y),cx=p.x,ccy=cy;
-  // Ligações isométricas: extremidades, curvas, T e cruzamentos automáticos.
+  diamond(x,y,'#62777e','#8bada7');
+  const links=roadNeighbors(x,y),dirs=links.map((v,i)=>v?i:-1).filter(i=>i>=0);
   const vec=[[20*s,-10*s],[20*s,10*s],[-20*s,10*s],[-20*s,-10*s]];
-  const directions=links.map((v,i)=>v?i:-1).filter(i=>i>=0);
-  for(const i of directions){const [dx,dy]=vec[i];line(cx,ccy,cx+dx*.56,ccy+dy*.56,'#a3b9b6',15*s);line(cx,ccy,cx+dx*.56,ccy+dy*.56,'#475b64',12*s);}
-  ctx.beginPath();ctx.ellipse(cx,ccy,7*s,4*s,0,0,Math.PI*2);ctx.fillStyle='#475b64';ctx.fill();
-  if(directions.length===2&&((links[0]&&links[2])||(links[1]&&links[3]))){const [dx,dy]=vec[directions[0]];line(cx-dx*.37,ccy-dy*.37,cx+dx*.37,ccy+dy*.37,'#ffe4a2',1*s,[3*s,3.5*s]);}
-  else if(directions.length===0)line(cx-7*s,ccy-3.5*s,cx+7*s,ccy+3.5*s,'#ffe4a2',1*s,[3*s,3*s]);
+  for(const i of dirs){const [dx,dy]=vec[i];line(cx,cy,cx+dx*.58,cy+dy*.58,'#a4b5af',15*s);line(cx,cy,cx+dx*.58,cy+dy*.58,'#475a63',12*s);}
+  ctx.beginPath();ctx.ellipse(cx,cy,7*s,4*s,0,0,Math.PI*2);ctx.fillStyle='#475a63';ctx.fill();
+  if(dirs.length===2&&((links[0]&&links[2])||(links[1]&&links[3]))){
+   const [dx,dy]=vec[dirs[0]];line(cx-dx*.37,cy-dy*.37,cx+dx*.37,cy+dy*.37,'#ffe6a3',1.1*s,[3*s,4*s]);
+  }else if(!dirs.length){line(cx-7*s,cy-3.5*s,cx+7*s,cy+3.5*s,'#ffe6a3',1*s,[3*s,4*s]);}
   return;
- }
- if(UTILITIES[t]){
-  const colors={power:['#dba955','#735338','#f4df93'],water:['#5fc4e4','#387a9e','#b8efff'],sewage:['#b19cd9','#705a92','#e8dafa']};
-  const [front,side,roof]=colors[t],z=t==='power'?37:28;
-  poly([[p.x-13*s,cy+3*s],[p.x,cy-4*s],[p.x+13*s,cy+3*s],[p.x,cy+10*s]],'#8e9a88');
-  poly([[p.x,cy-z*s],[p.x+13*s,cy-z*s+7*s],[p.x+13*s,cy+7*s],[p.x,cy]],front);
-  poly([[p.x,cy-z*s],[p.x-13*s,cy-z*s+7*s],[p.x-13*s,cy+7*s],[p.x,cy]],side);
-  poly([[p.x,cy-z*s],[p.x+13*s,cy-z*s+7*s],[p.x,cy-z*s+14*s],[p.x-13*s,cy-z*s+7*s]],roof);
-  ctx.save();ctx.font=`${19*s}px sans-serif`;ctx.textAlign='center';ctx.fillText(t==='power'?'⚡':t==='water'?'💧':'🚰',p.x,cy-(z+10)*s);ctx.restore();return;
  }
  if(t==='park'){
-  diamond(x,y,'#77b16c','#b1de91');
-  // Caminhos e árvores em camadas para dar volume à praça.
-  line(p.x-13*s,cy+1*s,p.x+12*s,cy-2*s,'#d3b993',3*s);
-  tree(p.x+5*s,cy-9*s,s*.9);tree(p.x-9*s,cy-1*s,s*.66);
+  diamond(x,y,'#6cad75','#b0e2a6');
+  line(cx-11*s,cy-3*s,cx+10*s,cy+2*s,'#d6c6a0',3*s);
+  tree(cx+6*s,cy-6*s,.63*s);tree(cx-7*s,cy+1*s,.48*s);
   return;
  }
- const isTower=t==='tower',isShop=t==='shop',height=(isTower?61:isShop?24:29)*s,ww=(isTower?13:14)*s,hh=7*s,base=cy+3*s;
- // Sombra, paredes, telhado e detalhes separados preservam clareza no zoom baixo.
- poly([[p.x,base+7*s],[p.x+17*s,base+15*s],[p.x+4*s,base+20*s],[p.x-17*s,base+12*s]],'#13332b40');
- const front=isTower?'#7da9bd':isShop?'#e0b073':'#e9c9a2';
- const side=isTower?'#456c85':isShop?'#a87557':'#ad785e';
- const roof=isTower?'#b7dce9':isShop?'#e9d3a1':'#b65b57';
- poly([[p.x,base-height],[p.x+ww,base-height+hh],[p.x+ww,base+hh],[p.x,base]],front);
- poly([[p.x,base-height],[p.x-ww,base-height+hh],[p.x-ww,base+hh],[p.x,base]],side);
- poly([[p.x,base-height],[p.x+ww,base-height+hh],[p.x,base-height+hh*2],[p.x-ww,base-height+hh]],roof);
- if(isTower){
+ // Lote pavimentado e sombra sempre abaixo do edifício.
+ poly([[cx,cy-8*s],[cx+16*s,cy],[cx,cy+8*s],[cx-16*s,cy]],t==='house'?'#a0ba91':t==='tower'?'#98b9b7':t==='shop'?'#b0b2a1':'#a3b0b4','#d3dbbd',.75*s);
+ poly([[cx+5*s,cy+5*s],[cx+19*s,cy+12*s],[cx+4*s,cy+16*s],[cx-11*s,cy+8*s]],'#17392b50');
+ if(UTILITIES[t]){
+  if(t==='power'){
+   isoBlock(cx,cy+3*s,34*s,12,6,'#d7a54e','#9f743f','#f2d386',s);
+   // Gerador e chaminé própria, sem emoji gigante pairando.
+   poly([[cx-6*s,cy-34*s],[cx-2*s,cy-36*s],[cx-2*s,cy-18*s],[cx-6*s,cy-16*s]],'#735a49');
+   line(cx+1*s,cy-27*s,cx+9*s,cy-22*s,'#f9e5a0',1.2*s);
+   ctx.save();ctx.fillStyle='#f6edaa';ctx.font=`bold ${11*s}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚡',cx,cy-43*s);ctx.restore();
+  }else if(t==='water'){
+   isoBlock(cx,cy+4*s,20*s,12,6,'#71b9d6','#367b9b','#c2eff5',s);
+   ctx.save();ctx.fillStyle='#d1f7ff';ctx.beginPath();ctx.ellipse(cx,cy-17*s,8*s,4*s,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4b9db9';ctx.beginPath();ctx.ellipse(cx,cy-18*s,5*s,2.4*s,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }else{
+   isoBlock(cx,cy+4*s,15*s,13,7,'#ae9aca','#685d8a','#ded7ec',s);
+   ctx.save();ctx.fillStyle='#5a8f97';ctx.beginPath();ctx.ellipse(cx,cy-10*s,9*s,4*s,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d9eef0';ctx.lineWidth=1.3*s;ctx.stroke();ctx.restore();
+  }
+  return;
+ }
+ const tower=t==='tower',shop=t==='shop';
+ const height=(tower?65:shop?27:31)*s,rx=tower?12:13,ry=tower?6:7;
+ const front=tower?'#88bacb':shop?'#e4b477':'#e6cbac';
+ const side=tower?'#537d93':shop?'#a67355':'#ad806b';
+ const roof=tower?'#c8e5ee':shop?'#eed8ad':'#bf6860';
+ const base=cy+3*s;
+ isoBlock(cx,base,height,rx,ry,front,side,roof,s);
+ if(tower){
+  // Janelas em ambas as faces acompanhando as diagonais, sem retângulos flutuantes.
   for(let k=0;k<5;k++){
-   let yy=base-height+13*s+k*10*s;
-   for(let a=0;a<2;a++){
-    ctx.fillStyle=(k+a)%3===0?'#fce5a1':'#bceafa';
-    ctx.fillRect(p.x+(3+a*5)*s,yy+(a*2)*s,3*s,5*s);
-    ctx.fillRect(p.x-(10-a*5)*s,yy+(a*2)*s,3*s,5*s);
+   const yy=base-height+(12+k*10)*s;
+   for(let j=0;j<2;j++){
+    const l=(j+1)*4;
+    poly([[cx+l*s,yy+(l/2)*s],[cx+(l+2.4)*s,yy+((l+2.4)/2)*s],[cx+(l+2.4)*s,yy+((l+2.4)/2+4)*s],[cx+l*s,yy+(l/2+4)*s]],(j+k)%3?'#c6eef3':'#ffe6a2');
+    poly([[cx-l*s,yy+(l/2)*s],[cx-(l+2.4)*s,yy+((l+2.4)/2)*s],[cx-(l+2.4)*s,yy+((l+2.4)/2+4)*s],[cx-l*s,yy+(l/2+4)*s]],(j+k)%3?'#80b8cc':'#ffe2a0');
    }
   }
-  line(p.x,base-height-8*s,p.x,base-height+1*s,'#526f76',1.5*s);
+  poly([[cx+3*s,base-8*s],[cx+8*s,base-5.5*s],[cx+8*s,base+0*s],[cx+3*s,base-2.5*s]],'#35576d');
  }else{
-  ctx.fillStyle='#f9e7b5';ctx.fillRect(p.x+4*s,base-12*s,5*s,8*s);
-  ctx.fillStyle='#9ddaea';ctx.fillRect(p.x-9*s,base-13*s,5*s,7*s);
-  if(isShop){ctx.fillStyle='#ed6c5a';ctx.fillRect(p.x-11*s,base-17*s,20*s,4*s);ctx.fillStyle='#fef1cf';ctx.fillRect(p.x+5*s,base-18*s,4*s,3*s);}
-  if(t==='house'){line(p.x-9*s,base-height+6*s,p.x,base-height-3*s,'#8d4545',2*s);}
+  // Porta rente ao piso e uma janela em cada fachada.
+  poly([[cx+4*s,base-12*s],[cx+9*s,base-9.5*s],[cx+9*s,base+2.5*s],[cx+4*s,base]],'#775748');
+  poly([[cx-4*s,base-18*s],[cx-9*s,base-15.5*s],[cx-9*s,base-9*s],[cx-4*s,base-11.5*s]],'#a1d6e7','#7eacb9',.5*s);
+  if(shop){
+   poly([[cx+1*s,base-height+9*s],[cx+12*s,base-height+14.5*s],[cx+12*s,base-height+19*s],[cx+1*s,base-height+13.5*s]],'#c15f4c');
+   poly([[cx+2*s,base-height+11*s],[cx+10*s,base-height+15*s],[cx+10*s,base-height+17*s],[cx+2*s,base-height+13*s]],'#f8ead1');
+  }else{
+   // Cumeeira do telhado e pequena chaminé lateral.
+   line(cx,base-height-ry*s,cx,base-height+ry*s,'#8e4945',1.3*s);
+   poly([[cx-7*s,base-height-8*s],[cx-4*s,base-height-9*s],[cx-4*s,base-height-2*s],[cx-7*s,base-height-1*s]],'#9f6956');
+  }
  }
 }
 function tree(x,y,s){ctx.fillStyle='#855c3d';ctx.fillRect(x-1.5*s,y-10*s,3*s,13*s);ctx.beginPath();ctx.arc(x,y-13*s,8*s,0,Math.PI*2);ctx.fillStyle='#286f4c';ctx.fill();ctx.beginPath();ctx.arc(x-3*s,y-16*s,5*s,0,Math.PI*2);ctx.fillStyle='#4eaf66';ctx.fill();}
