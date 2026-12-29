@@ -72,7 +72,7 @@ export function createWorld({container,getState,onTile,onMessage}){
        const tree=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,0),pbr(0x287d57,.96));tree.position.set(pos.x+dx,h+.68,pos.z+dz);tree.castShadow=true;built.add(tree);
       }
     }continue;}
-   const tower=t==='tower',level=tower?5:t==='house'?2:1,height=tower?4.6:t==='house'?1.35:t==='shop'?1.15:t==='factory'?1.2:1.6;
+   const residence=t==='house'?(state.residences?.[x+','+y]?.level||0):0;const tower=t==='tower',level=tower?5:t==='house'?2+residence:1,height=tower?4.6:t==='house'?1.35+residence*.78:t==='shop'?1.15:t==='factory'?1.2:1.6;
    const baseY=h+height/2+.07,color=colors[t]||0xbfc5bf;
    box(built,1.4,height,1.35,pbr(color,.62,tower?.19:.04),pos.x,baseY,pos.z);
    box(built,1.48,.12,1.43,roof,pos.x,h+height+.13,pos.z);
@@ -137,7 +137,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    lastSize=sz;renderer.setSize(rect.width,rect.height,false);const aspect=rect.width/rect.height;
    camera.left=-25*aspect;camera.right=25*aspect;camera.top=25;camera.bottom=-25;camera.updateProjectionMatrix();
   }
-  if(frame%18===0){const state=getState(),next=JSON.stringify(state.grid)+'|'+(state.unlockedRegions||[]).join(',');
+  if(frame%18===0){const state=getState(),next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+(state.unlockedRegions||[]).join(',');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=Math.floor(Date.now()/90000)%4;
