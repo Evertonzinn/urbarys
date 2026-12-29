@@ -47,6 +47,8 @@ export function createWorld({container,getState,onTile,onMessage}){
  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),metalness:0.02,roughness:.95,normalScale:new THREE.Vector2(.28,.28)}));
  ground.receiveShadow=true;scene.add(ground);
  const built=new THREE.Group();scene.add(built);
+ const trafficGroup=new THREE.Group();scene.add(trafficGroup);
+ let trafficSegments=[],trafficActors=[];
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
  const constructionCranes=[],nightLamps=[];
@@ -152,6 +154,53 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  const temporaryLights=[];
 
+
+ function rebuildTraffic(grid){
+  for(const obj of [...trafficGroup.children]){
+   trafficGroup.remove(obj);obj.traverse(child=>{if(child.isMesh){child.geometry.dispose();child.material.dispose();}});
+  }
+  trafficActors=[];trafficSegments=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
+   if(grid[y]?.[x+1]==='road')trafficSegments.push([x,y,x+1,y]);
+   if(grid[y+1]?.[x]==='road')trafficSegments.push([x,y,x,y+1]);
+  }
+  if(!trafficSegments.length)return;
+  const build=(count,pedestrian)=>{
+   for(let i=0;i<count;i++){
+    const model=new THREE.Group();
+    const isFire=!pedestrian&&i===0&&grid.some(row=>row.includes('fire'));
+    const isPolice=!pedestrian&&i===1&&grid.some(row=>row.includes('police'));
+    const tint=pedestrian?[0xe5c39d,0xa4c2cd,0xbf927e][i%3]:isFire?0xd95445:isPolice?0xe3e7ed:[0xc2c9be,0x9abcd2,0xe8c37b,0xc6a08b][i%4];
+    const mat=new THREE.MeshStandardMaterial({color:tint,roughness:.7});
+    const body=new THREE.Mesh(new THREE.BoxGeometry(pedestrian?.09:.36,pedestrian?.24:.2,pedestrian?.12:.22),mat);
+    body.position.y=pedestrian?.13:.14;model.add(body);
+    if(pedestrian){
+     const head=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),new THREE.MeshStandardMaterial({color:0xe5c5a1}));
+     head.position.y=.3;model.add(head);
+    }else{
+     const glass=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.17),new THREE.MeshStandardMaterial({color:0x567f9a,roughness:.3}));
+     glass.position.y=.275;model.add(glass);
+    }
+    trafficGroup.add(model);
+    trafficActors.push({model,index:(i*(pedestrian?11:19)+3)%trafficSegments.length,offset:i*(pedestrian?.271:.147),speed:pedestrian?.055+i%3*.01:.13+i%3*.022,pedestrian});
+   }
+  };
+  build(Math.min(15,Math.max(2,Math.floor(trafficSegments.length/2))),false);
+  build(Math.min(10,Math.max(2,Math.floor(trafficSegments.length/3))),true);
+ }
+ function moveTraffic(time){
+  for(const actor of trafficActors){
+   const seg=trafficSegments[actor.index];
+   if(!seg)continue;
+   const a=locate(seg[0],seg[1]),b=locate(seg[2],seg[3]);
+   const t=(time*actor.speed+actor.offset)%1;
+   const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+   actor.model.position.set(x,elevation(x,z)+(actor.pedestrian?.1:.08),z);
+   actor.model.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+   if(actor.pedestrian){actor.model.position.x+=.67;actor.model.position.z+=.64;}
+  }
+ }
+
  function rebuild(){
   constructionCranes.length=0;nightLamps.length=0;
   for(const light of temporaryLights)scene.remove(light);temporaryLights.length=0;
@@ -159,6 +208,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
+  rebuildTraffic(grid);
   const roadXY=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
@@ -257,9 +307,11 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(rain.visible){const arr=rainGeo.attributes.position;for(let i=0;i<arr.count;i++){
     let y=arr.getY(i)-.24;if(y<.2)y=15;arr.setY(i,y);}arr.needsUpdate=true;}
   for(let i=0;i<constructionCranes.length;i++)constructionCranes[i].rotation.y=Math.sin(t*.00048+i)*.27;
+  moveTraffic(t/1000);
   renderer.render(scene,camera);
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
+ destroy(){active=false;assetsAlive=false;surface.remove();
+ trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
