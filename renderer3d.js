@@ -160,19 +160,19 @@ export function createWorld({container,getState,onTile,onMessage}){
  function placeStreetLamp(x,y,h,idx){
   const pos=locate(x,y),lx=pos.x+.76,lz=pos.z-.73;
   const requested=Array.isArray(catalog.streetlight)&&catalog.streetlight.length>0;
-  const modelLoaded=requested&&attachModel('streetlight',0,x,y,1.9,{x:lx,z:lz},h);
+  const modelLoaded=requested&&attachModel('streetlight',0,x,y,1.45,{x:lx,z:lz},h);
   const metal=pbr(0x566b73,.48,.6);
   if(!modelLoaded){
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.043,2.25,7),metal);
-   post.position.set(lx,h+1.17,lz);built.add(post);
-   box(built,.34,.055,.09,metal,lx-.14,h+2.26,lz,false);
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.022,.036,1.55,7),metal);
+   post.position.set(lx,h+.8,lz);built.add(post);
+   box(built,.26,.05,.08,metal,lx-.11,h+1.55,lz,false);
   }
   const bulb=new THREE.Mesh(new THREE.BoxGeometry(.24,.045,.1),lampGlass);
-  bulb.position.set(lx-.27,h+2.2,lz);built.add(bulb);
+  bulb.position.set(lx-.21,h+1.51,lz);built.add(bulb);
   nightLamps.push(bulb);
   if(idx%8===0){
-   const glow=new THREE.PointLight(0xffc77e,0,3.4,1.9);
-   glow.position.set(lx-.28,h+2.13,lz);scene.add(glow);temporaryLights.push(glow);
+   const glow=new THREE.PointLight(0xffc77e,0,2.8,1.9);
+   glow.position.set(lx-.21,h+1.46,lz);scene.add(glow);temporaryLights.push(glow);
   }
  }
  const temporaryLights=[];
