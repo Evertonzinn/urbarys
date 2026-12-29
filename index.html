@@ -127,8 +127,8 @@ function assetStructure(x,y,t){
   const links=roadNeighbors(x,y),count=links.filter(Boolean).length;
   let sprite=count>=4?'cross':count===3?'junction':count===2?(links[0]&&links[2]||links[1]&&links[3]?'straight':'corner'):count===1?'end':'straight';
   // A reflexão ajusta a orientação visual; a rede lógica continua independente da arte.
-  const mirrorX=links[1]||links[2]?1:-1,mirrorY=links[2]||links[3]?1:-1;
-  return spriteDraw(sprite,cx,base+4*s,42*s,undefined,mirrorX,mirrorY);
+  const mirrorX=(links[1]||links[2])?1:-1;
+  return spriteDraw(sprite,cx,base+4*s,42*s,undefined,mirrorX,1);
  }
  let id;
  const variant=(x*31+y*17+x*y)%3;
