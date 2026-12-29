@@ -1,6 +1,6 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
-import {planTraffic,advanceTraffic,hasSignal,signalGreen} from './traffic-routing.js';
+import {planTraffic,advanceFleet,hasSignal,signalGreen} from './traffic-routing.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
@@ -192,7 +192,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    const kind=route.kind;
    const tint=pedestrian?[0xe5c39d,0xa4c2cd,0xbf927e][i%3]:kind==='fire'?0xd95445:kind==='police'?0xe3e7ed:[0xc2c9be,0x9abcd2,0xe8c37b,0xc6a08b][i%4];
    const mat=new THREE.MeshStandardMaterial({color:tint,roughness:.7});
-   const body=new THREE.Mesh(new THREE.BoxGeometry(pedestrian?.09:.36,pedestrian?.24:.2,pedestrian?.12:.22),mat);
+   const body=new THREE.Mesh(new THREE.BoxGeometry(pedestrian?.09:kind==='bus'?.63:.36,pedestrian?.24:kind==='bus'?.31:.2,pedestrian?.12:kind==='bus'?.29:.22),mat);
    body.position.y=pedestrian?.13:.14;model.add(body);
    if(pedestrian){
     const head=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),new THREE.MeshStandardMaterial({color:0xe5c5a1}));
@@ -206,9 +206,9 @@ export function createWorld({container,getState,onTile,onMessage}){
   });
  }
  function moveTraffic(time,dt){
-  const grid=getState().grid;
-  for(const actor of trafficActors){
-   const p=advanceTraffic(actor.route,actor.runtime,dt,time,grid);
+  const grid=getState().grid,positions=advanceFleet(trafficActors,dt,time,grid);
+  for(let i=0;i<trafficActors.length;i++){
+   const actor=trafficActors[i],p=positions[i];
    if(!p)continue;
    const world=locate(p.x,p.y),x=world.x,z=world.z;
    actor.model.position.set(x+(actor.pedestrian?.65:0),elevation(x,z)+(actor.pedestrian?.1:.08),z+(actor.pedestrian?.6:0));
@@ -260,6 +260,13 @@ export function createWorld({container,getState,onTile,onMessage}){
    if(['power','water','sewage','factory'].includes(t)){
     const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.75,12),utility);
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
+   }
+  }
+  // Faixas de pedestres sinalizadas no pavimento dos cruzamentos.
+  const crossing=pbr(0xe1e6e2,.95);
+  for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
+   for(let k=-2;k<=2;k++){
+    box(built,.09,.014,.37,crossing,road.x+k*.19,road.h+.07,road.z-.58,false);
    }
   }
   // Semáforos compartilhados com a lógica de circulação; criados apenas em cruzamentos.
