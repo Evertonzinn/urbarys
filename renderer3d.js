@@ -196,6 +196,28 @@ export function createWorld({container,getState,onTile,onMessage}){
  };
  const locate=(x,y)=>({x:-HALF+S*(x+.5),z:-HALF+S*(y+.5)});
 
+
+ function placeBusStop(x,y,pos,h){
+  box(built,1.6,.07,1.65,pbr(0xbfc6bb,.95),pos.x,h+.045,pos.z,false);
+  if(attachModel('bus_stop',0,x,y,1.45,pos,h))return;
+  const metal=pbr(0x456878,.62,.28),roofMat=pbr(0x3a5661,.7),seat=pbr(0x98734f,.8);
+  for(const dx of [-.56,.56])for(const dz of [-.42,.42])
+   box(built,.047,1.25,.047,metal,pos.x+dx,h+.68,pos.z+dz,false);
+  box(built,1.32,.11,1.05,roofMat,pos.x,h+1.33,pos.z);
+  box(built,1.03,.09,.27,seat,pos.x,h+.45,pos.z-.25,false);
+  box(built,.1,.37,.32,metal,pos.x+.61,h+.34,pos.z+.4,false);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(.23,.31,.04),pbr(0xe8c66b,.8));
+  sign.position.set(pos.x+.61,h+1.14,pos.z+.4);built.add(sign);
+ }
+ function plantTree(x,y,pos,h){
+  const n=noise(x*7+13,y*11+5),size=.7+n*.45;
+  const trunk=pbr(0x77604c,.92),leaf=pbr(n>.55?0x50815a:0x3e765d,.94);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.07,.10,.62*size,6),trunk);
+  stem.position.set(pos.x,h+.32*size,pos.z);built.add(stem);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.48*size,1),leaf);
+  crown.position.set(pos.x,h+.8*size,pos.z);crown.castShadow=true;built.add(crown);
+ }
+
  function placeStreetLamp(x,y,h,idx){
   const pos=locate(x,y),lx=pos.x+.76,lz=pos.z-.73;
   const requested=Array.isArray(catalog.streetlight)&&catalog.streetlight.length>0;
@@ -271,6 +293,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    if(!allowed(x,y))continue;
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
+    if(!t&&noise(x*13+4,y*17+9)>.91&&x>1&&y>1&&x<N-2&&y<N-2)plantTree(x,y,pos,h);
     if(t==='park'){if(attachModel('park',0,x,y,1.3,pos,h))continue;box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
       for(const [dx,dz] of [[-.5,-.5],[.5,.5]]){
        box(built,.12,.42,.12,pbr(0x684d38),pos.x+dx,h+.23,pos.z+dz);
@@ -288,10 +311,18 @@ export function createWorld({container,getState,onTile,onMessage}){
     const phase=constructionPhase(state,x,y,Date.now());
     if(phase>=0){buildConstruction(x,y,pos,h,phase,residence);continue;}
    }
+   if(t==='bus_stop'){placeBusStop(x,y,pos,h);continue;}
+   // Piso regular e transição do gramado para o edifício.
+   box(built,1.78,.075,1.74,pbr(0xb6beb2,.93),pos.x,h+.04,pos.z,false);
    if(attachModel(t,residence,x,y,height,pos,h))continue;
    const baseY=h+height/2+.07,color=colors[t]||0xbfc5bf;
    box(built,1.4,height,1.35,pbr(color,.62,tower?.19:.04),pos.x,baseY,pos.z);
-   box(built,1.48,.12,1.43,roof,pos.x,h+height+.13,pos.z);
+   if(t==='house'&&residence<2){
+    const material=pbr(residence===0?0xaf694e:0x6d7a78,.78);
+    const geometry=new THREE.ConeGeometry(1.08,.76,4);geometry.rotateY(Math.PI/4);
+    const top=new THREE.Mesh(geometry,material);top.position.set(pos.x,h+height+.48,pos.z);top.castShadow=true;built.add(top);
+    box(built,.26,.55,.11,pbr(0x634e40,.8),pos.x,h+.36,pos.z+.71,false);
+   }else box(built,1.48,.12,1.43,roof,pos.x,h+height+.13,pos.z);
    for(let floor=0;floor<level;floor++)for(let side=0;side<2;side++)for(let v=-1;v<=1;v++){
     const yy=h+.35+floor*(height/level),offset=v*.33;
     if(side===0)box(built,.24,.22,.035,glass,pos.x+offset,yy,pos.z+.69,false);
