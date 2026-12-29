@@ -57,9 +57,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    const value=await response.json();
    if(!value?.models||typeof value.models!=='object')return;
    catalog=value.models;
-   for(const files of Object.values(catalog))if(Array.isArray(files))for(const url of files.slice(0,4)){
-    if(typeof url==='string'&&url.startsWith('./assets/city3d/')&&url.endsWith('.glb'))loadModel(url);
-   }
+   signature='';
   }catch(error){console.info('URBARYS: catálogo 3D opcional indisponível');}
  }
  function loadModel(url){
@@ -112,7 +110,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    if(!allowed(x,y)){lockedTiles.push({x:pos.x,y:h+.013,z:pos.z});continue;}
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
-    if(t==='park'){box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
+    if(t==='park'){if(attachModel('park',0,x,y,1.3,pos,h))continue;box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
       for(const [dx,dz] of [[-.5,-.5],[.5,.5]]){
        box(built,.12,.42,.12,pbr(0x684d38),pos.x+dx,h+.23,pos.z+dz);
        const tree=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,0),pbr(0x287d57,.96));tree.position.set(pos.x+dx,h+.68,pos.z+dz);tree.castShadow=true;built.add(tree);
