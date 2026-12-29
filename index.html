@@ -53,6 +53,28 @@
 }
 @media(max-width:390px){.brand small{display:none}.category{padding:7px 9px}.build-choice{display:none}}
 
+
+/* URBARYS v0.7 — economia produtiva */
+.production-actions{display:flex;gap:8px;align-items:center}.production-open{border:1px solid #cfb579;background:#554936;color:#ffe3a8;border-radius:11px;padding:8px 12px;font-weight:750;min-height:42px}
+.economy-panel{position:fixed;z-index:20;inset:0;background:#07151bc9;display:none;align-items:center;justify-content:center;padding:12px}
+.economy-panel.open{display:flex}
+.economy-dialog{display:flex;flex-direction:column;background:#183441;color:#eaf7f9;border:1px solid #56808d;border-radius:20px;width:min(760px,100%);max-height:min(92dvh,810px);box-shadow:0 16px 80px #0009;overflow:hidden}
+.economy-header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:15px 19px;border-bottom:1px solid #41606b}
+.economy-header h2{margin:0;font-size:19px}.economy-header small{color:#b0c9cf}
+.economy-close{background:#264b59;color:#fff;border:1px solid #63818b;border-radius:10px;padding:8px 12px;min-height:42px}
+.economy-tabs{display:flex;gap:5px;padding:10px 12px 0;overflow:auto}
+.economy-tab{flex:1;background:#254653;color:#cfdee1;border:1px solid #466877;border-radius:11px;padding:10px;min-height:44px;white-space:nowrap}
+.economy-tab.active{background:#4b583f;border-color:#f0c777;color:#ffe0a4}
+.economy-body{overflow:auto;padding:14px;min-height:180px}
+.economy-description{font-size:12px;color:#b5d1d4;margin:0 0 12px}
+.economy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+.economy-card{border-radius:13px;background:#234552;border:1px solid #496877;padding:11px;display:flex;flex-direction:column;gap:7px}
+.economy-card h3{margin:0;font-size:14px}.economy-card small{font-size:12px;color:#b6cfd5}
+.economy-card button{border:1px solid #6b8d92;background:#345e68;border-radius:9px;color:#fff;min-height:39px;padding:7px;font-size:12px}
+.economy-card button:disabled{opacity:.4;cursor:not-allowed}
+.economy-progress{height:7px;background:#102b35;border-radius:9px;overflow:hidden}.economy-progress span{display:block;height:100%;background:#8bc9ac}
+.economy-footer{padding:9px 16px;border-top:1px solid #41606b;color:#c0d6dc;font-size:12px}
+@media(max-width:700px){.economy-panel{padding:0;align-items:flex-end}.economy-dialog{border-radius:18px 18px 0 0;max-height:89dvh;width:100%;padding-bottom:env(safe-area-inset-bottom,0px)}.economy-header{padding:12px}.economy-tab{padding:10px 8px}.economy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.production-open{font-size:12px;padding:7px 9px}}
 </style>
 </head>
 <body><div class="app">
@@ -60,23 +82,30 @@
 <main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="controls"><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
  <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
- <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
+ <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="industria" data-tool="factory"><strong>🏭 Fábrica</strong><small>💰 900 · matérias-primas</small></button><button class="tool" data-category="industria" data-tool="workshop"><strong>🧰 Oficina de produção</strong><small>💰 750 · produtos</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
  <div class="categories" role="group" aria-label="Categorias">
  <button class="category" type="button" data-category-tab="vias" aria-pressed="true"><span class="category-icon">🛣️</span>Vias</button>
  <button class="category" type="button" data-category-tab="moradias" aria-pressed="false"><span class="category-icon">🏘️</span>Moradias</button>
  <button class="category" type="button" data-category-tab="comercio" aria-pressed="false"><span class="category-icon">🏪</span>Comércio</button>
  <button class="category" type="button" data-category-tab="servicos" aria-pressed="false"><span class="category-icon">⚡</span>Serviços</button>
- <button class="category" type="button" data-category-tab="lazer" aria-pressed="false"><span class="category-icon">🌳</span>Lazer</button>
+ <button class="category" type="button" data-category-tab="industria" aria-pressed="false"><span class="category-icon">🏭</span>Produção</button><button class="category" type="button" data-category-tab="lazer" aria-pressed="false"><span class="category-icon">🌳</span>Lazer</button>
  <button class="category" type="button" data-category-tab="acoes" aria-pressed="false"><span class="category-icon">🛠️</span>Ações</button>
  </div>
  </nav>
-<footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"><button class="secondary" id="pause">⏸ Pausar</button> <button class="secondary" id="reset">Nova cidade</button></div></footer>
+<footer class="footer"><span class="badge" id="saved">● Salvo localmente</span><span class="hide-mobile">Arraste para mover · Role ou use pinça para zoom · 1 dia / 8 s</span><div class="right"><button class="production-open" id="economyOpen" type="button">📦 Produção</button> <button class="secondary" id="pause">⏸ Pausar</button> <button class="secondary" id="reset">Nova cidade</button></div></footer>
 </div>
+<section class="economy-panel" id="economyPanel" aria-hidden="true">
+ <div class="economy-dialog" role="dialog" aria-modal="true" aria-labelledby="economyTitle">
+  <header class="economy-header"><div><h2 id="economyTitle">📦 Economia produtiva</h2><small id="warehouseSummary">Armazém</small></div><button type="button" class="economy-close" id="economyClose" aria-label="Fechar">✕ Fechar</button></header>
+  <nav class="economy-tabs" aria-label="Produção"><button type="button" class="economy-tab active" data-econ-tab="production">🏭 Produzir</button><button type="button" class="economy-tab" data-econ-tab="warehouse">📦 Estoque</button><button type="button" class="economy-tab" data-econ-tab="market">🛒 Mercado</button></nav>
+  <div class="economy-body" id="economyBody"></div><footer class="economy-footer" id="economyFooter">Produza recursos e gerencie o armazém.</footer>
+ </div>
+</section>
 <script>
 (()=>{'use strict';
-const N=22,KEY='urbarys-save-v1',cost={road:80,house:350,tower:1200,shop:650,park:250,power:1500,water:1200,sewage:1400,bulldoze:50};
+const N=22,KEY='urbarys-save-v1',cost={road:80,house:350,tower:1200,shop:650,park:250,power:1500,water:1200,sewage:1400,factory:900,workshop:750,bulldoze:50};
 const UTILITIES={power:{name:'Energia',capacity:220,reach:19,upkeep:55},water:{name:'Água',capacity:180,reach:16,upkeep:38},sewage:{name:'Esgoto',capacity:180,reach:16,upkeep:44}};
-const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],validTiles=['road','house','tower','shop','park','power','water','sewage'];
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],validTiles=['road','house','tower','shop','park','power','water','sewage','factory','workshop'];
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),stage=document.querySelector('#workspace');
 const SPRITE_PATHS={terrain:'./assets/tiles/terrain-roads.png',buildings:'./assets/buildings/residential-commercial.png',utilities:'./assets/utilities/utilities-park-trees.png',decor:'./assets/decor/props.png'};
 const sprites={};
@@ -115,6 +144,91 @@ function safeLoad(){try{const o=JSON.parse(localStorage.getItem(KEY) || localSto
 state=safeLoad();
 // Migração aditiva: preserva lotes e progresso; subsídio uma única vez.
 if(!state.utilityGrantV3){state.money+=6500;state.utilityGrantV3=true;}
+
+
+const GOODS={
+ wood:{name:'🪵 Madeira',duration:20,kind:'factory',inputs:{},buy:48,sell:22},
+ metal:{name:'🔩 Metal',duration:30,kind:'factory',inputs:{},buy:58,sell:26},
+ bricks:{name:'🧱 Tijolos',duration:45,kind:'factory',inputs:{},buy:70,sell:32},
+ plastic:{name:'🧴 Plástico',duration:60,kind:'factory',inputs:{},buy:84,sell:38},
+ planks:{name:'🪚 Tábuas',duration:40,kind:'workshop',inputs:{wood:2},buy:145,sell:68},
+ tools:{name:'🔧 Ferramentas',duration:70,kind:'workshop',inputs:{metal:2,plastic:1},buy:225,sell:102},
+ concrete:{name:'🏗️ Concreto',duration:90,kind:'workshop',inputs:{bricks:2,metal:1},buy:240,sell:112},
+ furniture:{name:'🪑 Móveis',duration:120,kind:'workshop',inputs:{planks:2,plastic:1},buy:330,sell:155}
+};
+const GOOD_IDS=Object.keys(GOODS),WAREHOUSE_MAX=100,QUEUE_MAX=3;
+function validInventory(v){return v&&typeof v==='object'&&GOOD_IDS.every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)&&GOOD_IDS.reduce((sum,k)=>sum+v[k],0)<=WAREHOUSE_MAX;}
+function migrateProduction(){
+ if(!validInventory(state.inventory))state.inventory=Object.fromEntries(GOOD_IDS.map(k=>[k,0]));
+ if(!state.production||typeof state.production!=='object')state.production={};
+ const clean={};
+ for(const [site,tasks] of Object.entries(state.production)){
+  const [x,y]=site.split(',').map(Number);
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!['factory','workshop'].includes(state.grid[y]?.[x])||!Array.isArray(tasks))continue;
+  clean[site]=tasks.filter(t=>t&&GOODS[t.good]?.kind===state.grid[y][x]&&Number.isFinite(t.readyAt)&&Number.isFinite(t.startedAt)).slice(0,QUEUE_MAX);
+ }
+ state.production=clean;
+ if(!state.productionGrantV7){state.inventory.wood+=4;state.inventory.metal+=3;state.inventory.bricks+=3;state.productionGrantV7=true;}
+}
+migrateProduction();
+let economyTab='production',economySite=null,productionDisplaySecond=-1;
+function usedStorage(){return GOOD_IDS.reduce((sum,k)=>sum+state.inventory[k],0);}
+function buildingSites(kind){const a=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(state.grid[y][x]===kind)a.push({x,y,key:x+','+y});return a;}
+function productQueue(site){return state.production[site]||(state.production[site]=[]);}
+function canAfford(inputs){return Object.entries(inputs).every(([id,count])=>state.inventory[id]>=count);}
+function startProduction(site,good){
+ const data=GOODS[good],kind=state.grid[Number(site.split(',')[1])]?.[Number(site.split(',')[0])];
+ if(!data||data.kind!==kind)return notify('Este local não pode fabricar esse produto.');
+ if(!hasRoad(...site.split(',').map(Number)))return notify('Conecte a fábrica a uma rua.');
+ const jobs=productQueue(site);
+ if(jobs.length>=QUEUE_MAX)return notify('Fila cheia: máximo de três produtos.');
+ if(!canAfford(data.inputs))return notify('Faltam materiais no armazém.');
+ for(const [id,count] of Object.entries(data.inputs))state.inventory[id]-=count;
+ const now=Date.now(),readyAt=Math.max(now,...jobs.map(j=>j.readyAt||now))+data.duration*1000;
+ jobs.push({good,startedAt:Math.max(now,...jobs.map(j=>j.readyAt||now)),readyAt});
+ save();renderEconomy();notify('Produção iniciada: '+data.name);
+}
+function collectProduct(site){
+ const q=productQueue(site),job=q[0];
+ if(!job||Date.now()<job.readyAt)return notify('Produção ainda não está pronta.');
+ if(usedStorage()>=WAREHOUSE_MAX)return notify('Armazém cheio. Venda itens primeiro.');
+ state.inventory[job.good]++;q.shift();save();renderEconomy();notify('Produto coletado!');
+}
+function trade(good,mode){
+ const item=GOODS[good];if(!item)return;
+ if(mode==='buy'){if(state.money<item.buy)return notify('Saldo insuficiente.');if(usedStorage()>=WAREHOUSE_MAX)return notify('Armazém cheio.');state.money-=item.buy;state.inventory[good]++;}
+ else{if(state.inventory[good]<1)return notify('Você não possui esse item.');state.inventory[good]--;state.money+=item.sell;}
+ save();display();renderEconomy();
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderEconomy(){
+ const root=$('#economyBody');if(!root)return;
+ const used=usedStorage();$('#warehouseSummary').textContent=used+' / '+WAREHOUSE_MAX+' espaços ocupados · '+state.money.toLocaleString('pt-BR')+' moedas';
+ document.querySelectorAll('[data-econ-tab]').forEach(b=>b.classList.toggle('active',b.dataset.econTab===economyTab));
+ if(economyTab==='warehouse'){
+  root.innerHTML='<p class="economy-description">Armazém compartilhado. A coleta de produtos acabados exige espaço livre.</p><div class="economy-grid">'+GOOD_IDS.map(id=>'<article class="economy-card"><h3>'+GOODS[id].name+'</h3><strong>'+state.inventory[id]+' unidades</strong></article>').join('')+'</div>';
+ }else if(economyTab==='market'){
+  root.innerHTML='<p class="economy-description">Mercado local de NPCs. Compra e venda imediatas, sem multiplayer. Preços fixos nesta versão.</p><div class="economy-grid">'+GOOD_IDS.map(id=>{const g=GOODS[id];return '<article class="economy-card"><h3>'+g.name+'</h3><small>Estoque: '+state.inventory[id]+'</small><button data-trade="buy" data-good="'+id+'" '+(used>=WAREHOUSE_MAX||state.money<g.buy?'disabled':'')+'>Comprar · '+g.buy+' 💰</button><button data-trade="sell" data-good="'+id+'" '+(!state.inventory[id]?'disabled':'')+'>Vender · '+g.sell+' 💰</button></article>';}).join('')+'</div>';
+ }else{
+  const sites=[...buildingSites('factory'),...buildingSites('workshop')];
+  if(!sites.length){root.innerHTML='<p class="economy-description">Construa uma 🏭 Fábrica ou 🧰 Oficina de produção junto de uma rua. Você poderá produzir recursos e produtos processados.</p>';return;}
+  if(!sites.some(s=>s.key===economySite))economySite=sites[0].key;
+  const active=sites.find(s=>s.key===economySite),kind=state.grid[active.y][active.x],queue=productQueue(active.key);
+  const now=Date.now();
+  const siteButtons=sites.map(site=>'<button type="button" class="economy-tab '+(site.key===economySite?'active':'')+'" data-site="'+site.key+'">'+(state.grid[site.y][site.x]==='factory'?'🏭 Fábrica':'🧰 Oficina')+' ('+(site.x+1)+','+(site.y+1)+')</button>').join('');
+  const jobs=queue.map((job,i)=>{const done=now>=job.readyAt,span=Math.max(1,job.readyAt-job.startedAt),progress=done?100:Math.max(0,Math.min(100,(now-job.startedAt)/span*100));return '<article class="economy-card"><h3>'+GOODS[job.good].name+'</h3><small>'+(done?'Pronto para coletar':i===0?'Restam '+Math.ceil((job.readyAt-now)/1000)+' s':'Na fila · '+Math.ceil((job.readyAt-now)/1000)+' s')+'</small><div class="economy-progress"><span style="width:'+progress+'%"></span></div><button data-collect="'+active.key+'" '+(!done||i>0||used>=WAREHOUSE_MAX?'disabled':'')+'>Coletar</button></article>';}).join('');
+  const products=GOOD_IDS.filter(id=>GOODS[id].kind===kind).map(id=>{const g=GOODS[id],inputs=Object.entries(g.inputs).map(([k,n])=>n+' '+GOODS[k].name+' ('+state.inventory[k]+')').join(', ')||'Sem insumos';return '<article class="economy-card"><h3>'+g.name+'</h3><small>'+g.duration+' s · '+inputs+'</small><button data-produce="'+id+'" data-site="'+active.key+'" '+(queue.length>=QUEUE_MAX||!canAfford(g.inputs)||!hasRoad(active.x,active.y)?'disabled':'')+'>Produzir</button></article>';}).join('');
+  root.innerHTML='<p class="economy-description">Produção sequencial por instalação · até 3 itens por fila. O tempo continua mesmo com o jogo fechado.</p><div class="economy-tabs">'+siteButtons+'</div><h3>Fila ('+queue.length+'/'+QUEUE_MAX+')</h3><div class="economy-grid">'+(jobs||'<p>Fila vazia.</p>')+'</div><h3>Receitas</h3><div class="economy-grid">'+products+'</div>';
+ }
+}
+function openEconomy(tab='production',site=null){economyTab=tab;if(site)economySite=site;$('#economyPanel').classList.add('open');$('#economyPanel').setAttribute('aria-hidden','false');renderEconomy();$('#economyClose').focus();}
+function closeEconomy(){$('#economyPanel').classList.remove('open');$('#economyPanel').setAttribute('aria-hidden','true');$('#economyOpen').focus();}
+$('#economyOpen').addEventListener('click',()=>openEconomy());
+$('#economyClose').addEventListener('click',closeEconomy);
+$('#economyPanel').addEventListener('click',e=>{if(e.target.id==='economyPanel')closeEconomy();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#economyPanel').classList.contains('open'))closeEconomy();});
+document.querySelectorAll('[data-econ-tab]').forEach(b=>b.addEventListener('click',()=>{economyTab=b.dataset.econTab;renderEconomy();}));
+$('#economyBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.site&&!b.dataset.produce){economySite=b.dataset.site;renderEconomy();}else if(b.dataset.produce){startProduction(b.dataset.site,b.dataset.produce);}else if(b.dataset.collect){collectProduct(b.dataset.collect);}else if(b.dataset.trade){trade(b.dataset.good,b.dataset.trade);}});
 let networkDirty=true,networkCache=null;function invalidate(){networkDirty=true;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('#saved').textContent='● Salvo localmente';}catch{$('#saved').textContent='⚠ Salvamento indisponível';}}
 function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2300);}
@@ -145,7 +259,7 @@ function stats(){
  const happiness=Math.max(35,Math.min(100,Math.round(72+parks*4-Math.max(0,housing-jobs-35)*.16)));
  const population=Math.round(housing*(.65+.35*employment)*happiness/100),income=Math.round(population*7+activeShops*70);
  const utilityCosts=Object.keys(UTILITIES).reduce((v,k)=>v+c.sites[k].length*UTILITIES[k].upkeep,0);
- const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts;
+ const expense=roads*4+homes*6+towers*19+shops*11+parks*12+utilityCosts+buildingSites('factory').length*16+buildingSites('workshop').length*12;
  return {population,happiness,balance:income-expense,servicePercent:c.servicePercent,operational:c.operational};
 }
 function display(){const s=stats();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
@@ -176,11 +290,12 @@ function assetStructure(x,y,t){
  const variant=(x*31+y*17+x*y)%3;
  if(t==='house')id='house'+variant;
  else if(t==='tower')id='tower'+(variant%2);
- else if(t==='shop')id='shop'+(variant%2);
+ else if(t==='shop'||t==='workshop')id='shop'+(variant%2);
+ else if(t==='factory')id='power';
  else if(t==='park')id='park';
  else if(['power','water','sewage'].includes(t))id=t;
  else return false;
- const width=(t==='house'?43:t==='tower'?48:t==='shop'?47:t==='park'?46:56)*s;
+ const width=(t==='house'?43:t==='tower'?48:t==='shop'||t==='workshop'?47:t==='park'?46:56)*s;
  // Altura proporcional ao aspecto original, nunca esticar edifícios.
  return spriteDraw(id,cx,base,width);
 }
@@ -303,20 +418,22 @@ function clickTile(x,y){
  if(x<0||y<0||x>=N||y>=N)return;const old=state.grid[y][x];
  if(selected==='inspect'){
   if(!old){notify('Terreno vazio');return;}
-  const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto'};
+  const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto',factory:'Fábrica',workshop:'Oficina de produção'};
+  if(['factory','workshop'].includes(old)){openEconomy('production',x+','+y);return;}
   if(['house','tower','shop'].includes(old)){const c=coverage(),id=y*N+x;const missing=Object.keys(UTILITIES).filter(k=>!c.maps[k].has(id)).map(k=>UTILITIES[k].name);notify(`${names[old]}: ${!hasRoad(x,y)?'sem acesso à rua':missing.length?'sem '+missing.join(', '):'serviços essenciais ativos'}`);}
   else notify(`${names[old]} (${x+1}, ${y+1})`);return;
  }
  if(selected==='bulldoze'){
   if(!old){notify('Não há construção para demolir.');return;}
   if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}
-  state.money-=cost.bulldoze;state.grid[y][x]=null;notify('Construção removida.');
+  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];notify('Construção removida.');
  }else{
   if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}
   if(state.money<cost[selected]){notify('Saldo insuficiente para essa construção.');return;}
-  if(['house','tower','shop','power','water','sewage'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa estar ao lado de uma rua.');return;}
+  if(['house','tower','shop','power','water','sewage','factory','workshop'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa estar ao lado de uma rua.');return;}
   state.money-=cost[selected];state.grid[y][x]=selected;
   if(UTILITIES[selected])notify(UTILITIES[selected].name+' conectada à rede viária.');
+  if(['factory','workshop'].includes(selected))notify('Instalação construída! Abra Produção para começar.');
  }
  invalidate();save();display();
 }
@@ -349,8 +466,8 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  if(window.matchMedia('(max-width:700px)').matches)setMenu(false);
 }));
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+function frame(now){if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
