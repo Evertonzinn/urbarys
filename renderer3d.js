@@ -49,7 +49,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  const built=new THREE.Group();scene.add(built);
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
- const constructionCranes=[];
+ const constructionCranes=[],nightLamps=[];
  let catalog={},assetsAlive=true;
  async function loadCatalog(){
   try{
@@ -122,7 +122,8 @@ export function createWorld({container,getState,onTile,onMessage}){
  void loadCatalog();
 
  const materialCache=new Map();const pbr=(color,rough=.65,metal=.05)=>{const key=color+'/'+rough+'/'+metal;if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));return materialCache.get(key);};
- const asphalt=pbr(0x303943,.95),lane=pbr(0xd7c899,.86),locked=pbr(0x455668,.98);
+ const asphalt=pbr(0x323b42,.94),lane=pbr(0xd7c899,.86),locked=pbr(0x455668,.98);
+ const lampGlass=new THREE.MeshStandardMaterial({color:0xffd696,emissive:0xffb955,emissiveIntensity:0.0,roughness:.28});
  const roof=pbr(0x4d6570,.73),glass=new THREE.MeshStandardMaterial({color:0x83bcca,metalness:.22,roughness:.18,transparent:true,opacity:.9});
  const utility=pbr(0xf3df9c,.44,.18);
  const box=(parent,w,h,d,material,x,y,z,shadow=true)=>{
@@ -130,16 +131,36 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(shadow){o.castShadow=true;o.receiveShadow=true;}parent.add(o);return o;
  };
  const locate=(x,y)=>({x:-HALF+S*(x+.5),z:-HALF+S*(y+.5)});
+
+ function placeStreetLamp(x,y,h,idx){
+  const pos=locate(x,y),lx=pos.x+.76,lz=pos.z-.73;
+  const requested=Array.isArray(catalog.streetlight)&&catalog.streetlight.length>0;
+  if(requested&&attachModel('streetlight',0,x,y,1.9,{x:lx,z:lz},h))return;
+  const metal=pbr(0x566b73,.48,.6);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.043,2.25,7),metal);
+  post.position.set(lx,h+1.17,lz);built.add(post);
+  box(built,.34,.055,.09,metal,lx-.14,h+2.26,lz,false);
+  const bulb=new THREE.Mesh(new THREE.BoxGeometry(.24,.045,.1),lampGlass);
+  bulb.position.set(lx-.27,h+2.2,lz);built.add(bulb);
+  nightLamps.push(bulb);
+  if(idx%8===0){
+   const glow=new THREE.PointLight(0xffc77e,0,3.4,1.9);
+   glow.position.set(lx-.28,h+2.13,lz);scene.add(glow);temporaryLights.push(glow);
+  }
+ }
+ const temporaryLights=[];
+
  function rebuild(){
-  constructionCranes.length=0;
+  constructionCranes.length=0;nightLamps.length=0;
+  for(const light of temporaryLights)scene.remove(light);temporaryLights.length=0;
   for(const child of [...built.children]){built.remove(child);if(!child.userData.catalogModel)child.traverse(o=>{if(o.isMesh&&!cityModels.has(o.userData.modelUrl))o.geometry.dispose();});}
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
-  const roadXY=[],lockedTiles=[];
+  const roadXY=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
-   if(!allowed(x,y)){lockedTiles.push({x:pos.x,y:h+.013,z:pos.z});continue;}
+   if(!allowed(x,y))continue;
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
     if(t==='park'){if(attachModel('park',0,x,y,1.3,pos,h))continue;box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
@@ -167,19 +188,16 @@ export function createWorld({container,getState,onTile,onMessage}){
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
    }
   }
-  if(lockedTiles.length){
-   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.99,.014,1.99),new THREE.MeshStandardMaterial({color:0x9cc2ac,transparent:true,opacity:.12,roughness:1,depthWrite:false}),lockedTiles.length);
-   const matrix=new THREE.Matrix4();lockedTiles.forEach((p,i)=>{matrix.makeTranslation(p.x,p.y,p.z);mesh.setMatrixAt(i,matrix);});
-   mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;built.add(mesh);
-  }
   // Ruas conectadas geometricamente, com cruzamentos sem peças sobrepostas.
-  for(const road of roadXY){
-   box(built,1.92,.065,1.92,asphalt,road.x,road.h+.06,road.z,false);
+  for(let i=0;i<roadXY.length;i++){
+   const road=roadXY[i];
+   box(built,1.93,.022,1.93,asphalt,road.x,road.h+.048,road.z,false);
    for(const [dx,dy] of [[1,0],[0,1]])if(grid[road.ty+dy]?.[road.tx+dx]==='road'){
     const to=locate(road.tx+dx,road.ty+dy),yy=(road.h+elevation(to.x,to.z))/2+.085;
     if(dx)box(built,2.05,.035,.11,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
     else box(built,.11,.035,2.05,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
    }
+   if(i%5===0)placeStreetLamp(road.tx,road.ty,road.h,i);
   }
  }
  let signature='',frame=0,active=true,drag=null,lastTouch=0,lastWeather=-1;
@@ -231,6 +249,8 @@ export function createWorld({container,getState,onTile,onMessage}){
    sun.color.set(night?0x98b5f5:sunset?0xffa25e:0xfff3d5);
    scene.background.set(night?0x0c1d38:wet?0x6e8799:sunset?0xe9a170:0xa5c7d1);
    scene.fog.color.copy(scene.background);rain.visible=wet;
+   lampGlass.emissiveIntensity=night?1.7:sunset?.4:0;
+   temporaryLights.forEach(light=>light.intensity=night?1.1:0);
   }
   if(rain.visible){const arr=rainGeo.attributes.position;for(let i=0;i<arr.count;i++){
     let y=arr.getY(i)-.24;if(y<.2)y=15;arr.setY(i,y);}arr.needsUpdate=true;}
@@ -239,5 +259,5 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
+ destroy(){active=false;assetsAlive=false;surface.remove();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
