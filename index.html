@@ -332,7 +332,7 @@ function migrateResidences(){
  state.residences=clean;
 }
 migrateResidences();
-let selectedResidence=null;
+let selectedResidence=null,lastResidenceSecond=-1;
 function residenceData(x,y){return state.residences[x+','+y]||{level:0,readyAt:0};}
 function residenceLevel(x,y){const v=residenceData(x,y);return v.level;}
 function residenceCapacity(x,y){return [8,14,24,42][residenceLevel(x,y)];}
@@ -692,7 +692,7 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  setMenu(false);
 }));
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){if(Math.floor(Date.now()/1000)!==productionDisplaySecond){finishResidenceUpgrades();if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
