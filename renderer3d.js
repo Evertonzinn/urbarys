@@ -1,5 +1,6 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
+import {planTraffic,positionOnRoute} from './traffic-routing.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
@@ -70,7 +71,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(incidentFlame){incidentFlame.rotation.y=t*.0006;incidentFlame.scale.y=1+Math.sin(t*.009)*.1;}
  }
 
- let trafficSegments=[],trafficActors=[];
+ let trafficActors=[];
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
  const constructionCranes=[],nightLamps=[];
@@ -177,49 +178,40 @@ export function createWorld({container,getState,onTile,onMessage}){
  const temporaryLights=[];
 
 
- function rebuildTraffic(grid){
+
+ function rebuildTraffic(state){
   for(const obj of [...trafficGroup.children]){
-   trafficGroup.remove(obj);obj.traverse(child=>{if(child.isMesh){child.geometry.dispose();child.material.dispose();}});
+   trafficGroup.remove(obj);
+   obj.traverse(child=>{if(child.isMesh){child.geometry.dispose();child.material.dispose();}});
   }
-  trafficActors=[];trafficSegments=[];
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
-   if(grid[y]?.[x+1]==='road')trafficSegments.push([x,y,x+1,y]);
-   if(grid[y+1]?.[x]==='road')trafficSegments.push([x,y,x,y+1]);
-  }
-  if(!trafficSegments.length)return;
-  const build=(count,pedestrian)=>{
-   for(let i=0;i<count;i++){
-    const model=new THREE.Group();
-    const isFire=!pedestrian&&i===0&&grid.some(row=>row.includes('fire'));
-    const isPolice=!pedestrian&&i===1&&grid.some(row=>row.includes('police'));
-    const tint=pedestrian?[0xe5c39d,0xa4c2cd,0xbf927e][i%3]:isFire?0xd95445:isPolice?0xe3e7ed:[0xc2c9be,0x9abcd2,0xe8c37b,0xc6a08b][i%4];
-    const mat=new THREE.MeshStandardMaterial({color:tint,roughness:.7});
-    const body=new THREE.Mesh(new THREE.BoxGeometry(pedestrian?.09:.36,pedestrian?.24:.2,pedestrian?.12:.22),mat);
-    body.position.y=pedestrian?.13:.14;model.add(body);
-    if(pedestrian){
-     const head=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),new THREE.MeshStandardMaterial({color:0xe5c5a1}));
-     head.position.y=.3;model.add(head);
-    }else{
-     const glass=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.17),new THREE.MeshStandardMaterial({color:0x567f9a,roughness:.3}));
-     glass.position.y=.275;model.add(glass);
-    }
-    trafficGroup.add(model);
-    trafficActors.push({model,index:(i*(pedestrian?11:19)+3)%trafficSegments.length,offset:i*(pedestrian?.271:.147),speed:pedestrian?.055+i%3*.01:.13+i%3*.022,pedestrian});
+  trafficActors=[];
+  const routes=planTraffic(state.grid,state.fireEvents?.active||null);
+  routes.forEach((route,i)=>{
+   const pedestrian=route.kind==='pedestrian';
+   const model=new THREE.Group();
+   const kind=route.kind;
+   const tint=pedestrian?[0xe5c39d,0xa4c2cd,0xbf927e][i%3]:kind==='fire'?0xd95445:kind==='police'?0xe3e7ed:[0xc2c9be,0x9abcd2,0xe8c37b,0xc6a08b][i%4];
+   const mat=new THREE.MeshStandardMaterial({color:tint,roughness:.7});
+   const body=new THREE.Mesh(new THREE.BoxGeometry(pedestrian?.09:.36,pedestrian?.24:.2,pedestrian?.12:.22),mat);
+   body.position.y=pedestrian?.13:.14;model.add(body);
+   if(pedestrian){
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),new THREE.MeshStandardMaterial({color:0xe5c5a1}));
+    head.position.y=.3;model.add(head);
+   }else{
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.17),new THREE.MeshStandardMaterial({color:0x567f9a,roughness:.3}));
+    glass.position.y=.275;model.add(glass);
    }
-  };
-  build(Math.min(15,Math.max(2,Math.floor(trafficSegments.length/2))),false);
-  build(Math.min(10,Math.max(2,Math.floor(trafficSegments.length/3))),true);
+   trafficGroup.add(model);
+   trafficActors.push({model,route,pedestrian});
+  });
  }
  function moveTraffic(time){
   for(const actor of trafficActors){
-   const seg=trafficSegments[actor.index];
-   if(!seg)continue;
-   const a=locate(seg[0],seg[1]),b=locate(seg[2],seg[3]);
-   const t=(time*actor.speed+actor.offset)%1;
-   const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
-   actor.model.position.set(x,elevation(x,z)+(actor.pedestrian?.1:.08),z);
-   actor.model.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
-   if(actor.pedestrian){actor.model.position.x+=.67;actor.model.position.z+=.64;}
+   const p=positionOnRoute(actor.route,time);
+   if(!p)continue;
+   const world=locate(p.x,p.y),x=world.x,z=world.z;
+   actor.model.position.set(x+(actor.pedestrian?.65:0),elevation(x,z)+(actor.pedestrian?.1:.08),z+(actor.pedestrian?.6:0));
+   actor.model.rotation.y=Math.atan2(p.dx,p.dy);
   }
  }
 
@@ -230,7 +222,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
-  rebuildTraffic(grid);
+  rebuildTraffic(state);
   const roadXY=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
@@ -319,7 +311,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(frame%18===0){const state=getState(),now=Date.now();
    const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
    const publicPhases=Object.entries(state.publicWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/60000)*4))).join(',');
-   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+(state.unlockedRegions||[]).join(',');
+   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=Math.floor(Date.now()/90000)%4;
