@@ -91,3 +91,59 @@ export function positionOnRoute(route,elapsedSeconds){
  const direction=distance<=route.path.length-1?1:-1;
  return {x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,dx:(end.x-start.x)*direction,dy:(end.y-start.y)*direction};
 }
+
+/** Contagem de conexões: semáforo só aparece em interseções com três ou mais braços. */
+export function hasSignal(grid,x,y){
+ return grid[y]?.[x]==='road'&&neighbors(grid,x,y).length>=3;
+}
+export function signalGreen(grid,x,y,axis,clock){
+ if(!hasSignal(grid,x,y))return true;
+ const phase=(Math.floor(clock/6)+(x+y)%2)%2;
+ return axis==='x'?phase===0:phase===1;
+}
+/** Congestionamento determinístico da infraestrutura; não representa telemetria de veículos reais. */
+export function trafficReport(grid){
+ let roads=0,houses=0,destinations=0,intersections=0;
+ for(let y=0;y<grid.length;y++)for(let x=0;x<(grid[y]?.length||0);x++){
+  const tile=grid[y][x];
+  if(tile==='road'){roads++;if(hasSignal(grid,x,y))intersections++;}
+  if(tile==='house'||tile==='tower')houses++;
+  if(['shop','factory','workshop','school','hospital'].includes(tile))destinations++;
+ }
+ const demand=houses*2+destinations*2.5;
+ const capacity=roads*.9+intersections*2.4;
+ const congestion=roads&&destinations?Math.max(0,Math.min(95,Math.round(Math.max(0,demand-capacity*.35)/Math.max(1,capacity)*100))):0;
+ return {congestion,flow:100-congestion,intersections,roads};
+}
+/** Estado individual por veículo. Avanço contínuo sem teleporte em sinais vermelhos. */
+export function advanceTraffic(route,runtime,delta,clock,grid){
+ if(!route?.path||route.path.length<2)return null;
+ if(!Number.isFinite(runtime.leg)){
+  const initial=(route.offset||0)*(route.path.length-1);
+  runtime.leg=Math.min(route.path.length-2,Math.floor(initial));
+  runtime.progress=initial-runtime.leg;
+  runtime.direction=1;
+ }
+ let steps=Math.max(0,Math.min(.12,delta))*route.speed*(route.kind==='pedestrian'?1:.92);
+ const path=route.path;
+ while(steps>0){
+  const startIndex=runtime.direction===1?runtime.leg:runtime.leg+1;
+  const endIndex=runtime.direction===1?runtime.leg+1:runtime.leg;
+  const start=path[startIndex],end=path[endIndex];
+  const axis=start.x!==end.x?'x':'y';
+  const green=route.kind==='pedestrian'||route.kind==='fire'||signalGreen(grid,end.x,end.y,axis,clock);
+  const max=green?1:.76;
+  const allowed=Math.max(0,max-runtime.progress);
+  const advance=Math.min(steps,allowed);
+  runtime.progress+=advance;steps-=advance;
+  if(runtime.progress<1-1e-8||!green)break;
+  if(runtime.direction===1&&runtime.leg===path.length-2)runtime.direction=-1;
+  else if(runtime.direction===-1&&runtime.leg===0)runtime.direction=1;
+  else runtime.leg+=runtime.direction;
+  runtime.progress=0;
+ }
+ const from=path[runtime.direction===1?runtime.leg:runtime.leg+1];
+ const to=path[runtime.direction===1?runtime.leg+1:runtime.leg];
+ const t=runtime.progress;
+ return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,dx:to.x-from.x,dy:to.y-from.y,stopped:t>=.76&&!signalGreen(grid,to.x,to.y,from.x!==to.x?'x':'y',clock)};
+}
