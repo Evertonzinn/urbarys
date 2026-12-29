@@ -312,6 +312,18 @@ export function createWorld({container,getState,onTile,onMessage}){
     if(phase>=0){buildConstruction(x,y,pos,h,phase,residence);continue;}
    }
    if(t==='bus_stop'){placeBusStop(x,y,pos,h);continue;}
+   if(t==='bus_terminal'){
+    box(built,1.82,.08,1.82,pbr(0xc5c5b8,.93),pos.x,h+.05,pos.z,false);
+    if(attachModel('bus_terminal',0,x,y,2.25,pos,h))continue;
+    const terminalWall=pbr(0xb5c6c5,.74),terminalRoof=pbr(0x3c5f73,.72);
+    box(built,1.48,.75,.95,terminalWall,pos.x,h+.46,pos.z-.27);
+    box(built,1.73,.12,1.16,terminalRoof,pos.x,h+.94,pos.z-.27);
+    box(built,1.52,.08,.44,pbr(0xd6d7c6,.91),pos.x,h+.09,pos.z+.61,false);
+    for(const dx of [-.48,0,.48])
+     box(built,.3,.3,.045,glass,pos.x+dx,h+.53,pos.z+.21,false);
+    box(built,.43,.085,.08,pbr(0xd2aa55,.73),pos.x,h+1.07,pos.z+.25,false);
+    continue;
+   }
    // Piso regular e transição do gramado para o edifício.
    box(built,1.78,.075,1.74,pbr(0xb6beb2,.93),pos.x,h+.04,pos.z,false);
    if(attachModel(t,residence,x,y,height,pos,h))continue;
