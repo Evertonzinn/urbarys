@@ -346,7 +346,9 @@ function renderResidence(){
  $('#residenceTitle').textContent='🏠 '+title;
  let html='<p>Moradores: '+residenceCapacity(x,y)+' · Nível '+(info.level+1)+' / 4</p>';
  if(working){
-  html+='<p>🏗️ Obra em andamento. Restam '+Math.ceil((info.readyAt-Date.now())/1000)+' segundos.</p>';
+  const duration=HOUSE_UPGRADES[info.level].seconds*1000,percent=Math.max(0,Math.min(100,Math.floor(100*(1-(info.readyAt-Date.now())/duration))));
+  const stages=['Fundação','Estrutura','Acabamento','Finalização'];
+  html+='<p>🏗️ '+stages[Math.min(3,Math.floor(percent/25))]+' · '+percent+'% · Restam '+Math.ceil((info.readyAt-Date.now())/1000)+' segundos.</p><div class="economy-progress" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+percent+'%"></span></div>';
  }else if(!next){
   html+='<p>Residência no nível máximo.</p>';
  }else{
@@ -610,7 +612,8 @@ function draw(){
   ctx.save();ctx.font=`bold ${Math.max(10,12*zoom)}px system-ui`;ctx.textAlign='center';
   ctx.fillStyle=activeConstruction(info)?'#ffe4a6':'#dcf6ea';
   ctx.strokeStyle='#152d37';ctx.lineWidth=3;ctx.strokeText(activeConstruction(info)?'🏗️':('★'.repeat(info.level)),p.x,p.y-32*zoom);
-  ctx.fillText(activeConstruction(info)?'🏗️':('★'.repeat(info.level)),p.x,p.y-32*zoom);ctx.restore();
+  ctx.fillText(activeConstruction(info)?'🏗️':('★'.repeat(info.level)),p.x,p.y-32*zoom);
+  if(activeConstruction(info)){const duration=HOUSE_UPGRADES[info.level].seconds*1000,progress=Math.max(0,Math.min(1,1-(info.readyAt-Date.now())/duration));ctx.fillStyle='#102a38';ctx.fillRect(p.x-18*zoom,p.y-26*zoom,36*zoom,4*zoom);ctx.fillStyle='#f0c777';ctx.fillRect(p.x-18*zoom,p.y-26*zoom,36*zoom*progress,4*zoom);}ctx.restore();
  }
 }
 if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=project(x,y);ctx.save();ctx.font=`${14*zoom}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚠',p.x,p.y-7*zoom);ctx.restore();}}}
