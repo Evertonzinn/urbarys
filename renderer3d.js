@@ -1,6 +1,6 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
-import {planTraffic,positionOnRoute} from './traffic-routing.js';
+import {planTraffic,advanceTraffic,hasSignal,signalGreen} from './traffic-routing.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
@@ -74,7 +74,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  let trafficActors=[];
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
- const constructionCranes=[],nightLamps=[];
+ const constructionCranes=[],nightLamps=[],signalIndicators=[];
  let catalog={},assetsAlive=true;
  async function loadCatalog(){
   try{
@@ -202,12 +202,13 @@ export function createWorld({container,getState,onTile,onMessage}){
     glass.position.y=.275;model.add(glass);
    }
    trafficGroup.add(model);
-   trafficActors.push({model,route,pedestrian});
+   trafficActors.push({model,route,pedestrian,runtime:{}});
   });
  }
- function moveTraffic(time){
+ function moveTraffic(time,dt){
+  const grid=getState().grid;
   for(const actor of trafficActors){
-   const p=positionOnRoute(actor.route,time);
+   const p=advanceTraffic(actor.route,actor.runtime,dt,time,grid);
    if(!p)continue;
    const world=locate(p.x,p.y),x=world.x,z=world.z;
    actor.model.position.set(x+(actor.pedestrian?.65:0),elevation(x,z)+(actor.pedestrian?.1:.08),z+(actor.pedestrian?.6:0));
@@ -217,6 +218,7 @@ export function createWorld({container,getState,onTile,onMessage}){
 
  function rebuild(){
   constructionCranes.length=0;nightLamps.length=0;
+  for(const signal of signalIndicators)signal.mesh.material.dispose();signalIndicators.length=0;
   for(const light of temporaryLights)scene.remove(light);temporaryLights.length=0;
   for(const child of [...built.children]){built.remove(child);if(!child.userData.catalogModel)child.traverse(o=>{if(o.isMesh&&!cityModels.has(o.userData.modelUrl))o.geometry.dispose();});}
   const state=getState(),regions=state.unlockedRegions||[];
@@ -260,6 +262,19 @@ export function createWorld({container,getState,onTile,onMessage}){
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
    }
   }
+  // Semáforos compartilhados com a lógica de circulação; criados apenas em cruzamentos.
+  const poleMetal=pbr(0x4b5c64,.6,.25);
+  for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
+   const lx=road.x+.76,lz=road.z+.72,h=road.h;
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.25,7),poleMetal);
+   pole.position.set(lx,h+.65,lz);built.add(pole);
+   box(built,.19,.36,.14,poleMetal,lx,h+1.2,lz,false);
+   for(const axis of ['x','y']){
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.052,7,7),new THREE.MeshBasicMaterial({color:0x48d18a}));
+    mesh.position.set(lx+(axis==='x'?.105:0),h+1.24,lz+(axis==='y'?.084:0));
+    built.add(mesh);signalIndicators.push({mesh,x:road.tx,y:road.ty,axis});
+   }
+  }
   // Ruas conectadas geometricamente, com cruzamentos sem peças sobrepostas.
   for(let i=0;i<roadXY.length;i++){
    const road=roadXY[i];
@@ -272,7 +287,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    if(i%5===0)placeStreetLamp(road.tx,road.ty,road.h,i);
   }
  }
- let signature='',frame=0,active=true,drag=null,lastTouch=0,lastWeather=-1;
+ let signature='',frame=0,active=true,drag=null,lastTouch=0,lastWeather=-1,lastTrafficRender=0;
  const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),intersect=new THREE.Vector3();
  const surface=renderer.domElement;
  function tileAt(clientX,clientY){
@@ -328,12 +343,14 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(rain.visible){const arr=rainGeo.attributes.position;for(let i=0;i<arr.count;i++){
     let y=arr.getY(i)-.24;if(y<.2)y=15;arr.setY(i,y);}arr.needsUpdate=true;}
   for(let i=0;i<constructionCranes.length;i++)constructionCranes[i].rotation.y=Math.sin(t*.00048+i)*.27;
-  moveTraffic(t/1000);
+  const trafficTime=t/1000,trafficDelta=lastTrafficRender?Math.min(.1,(t-lastTrafficRender)/1000):0;lastTrafficRender=t;
+  moveTraffic(trafficTime,trafficDelta);
+  for(const signal of signalIndicators)signal.mesh.material.color.setHex(signalGreen(getState().grid,signal.x,signal.y,signal.axis,trafficTime)?0x48d18a:0xeb5d57);
   updateIncident(getState(),t);
   renderer.render(scene,camera);
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();
+ destroy(){active=false;assetsAlive=false;surface.remove();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
