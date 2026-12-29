@@ -1,6 +1,13 @@
-# URBARYS v0.4 — Visual e infraestrutura urbana
+# URBARYS v0.5 — Assets isométricos
 
 City builder isométrico PWA, sem backend e sem dependências externas.
+
+## Assets v0.5
+- Os spritesheets originais são carregados de `assets/` e recortados pelo renderizador Canvas.
+- Casas, torres, comércio, parques, centrais, árvores e ruas utilizam arte externa.
+- Mantém fallback vetorial caso um PNG não esteja disponível.
+- O PWA inclui os quatro spritesheets no cache offline.
+- Os assets foram gerados por IA e precisam de refinamento editorial nas bordas e nas transições viárias.
 
 ## Melhorias visuais v0.4
 - Edifícios com fachadas fechadas, telhado geométrico, janelas e portas acompanhando a perspectiva.
