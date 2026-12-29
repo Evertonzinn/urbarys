@@ -5,14 +5,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
 
-class CityControllerTest {
-    private final CityController controller=new CityController(mock(JdbcTemplate.class),new ObjectMapper());
+class CityEngineTest {
+    private final CityEngine controller=new CityEngine(new ObjectMapper());
     private CityController.Command cmd(String type,Integer x,Integer y,String item){
         return new CityController.Command(UUID.randomUUID(),0L,type,x,y,item);
     }
