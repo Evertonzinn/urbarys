@@ -200,6 +200,6 @@ export function transitReport(grid){
  const servedDestinations=destinations.filter(nearStop);
  const coverage=homes.length?Math.round(servedHomes.length/homes.length*100):0;
  const connectivity=planTraffic(grid).filter(x=>x.kind==='bus').length;
- const passengers=connectivity&&servedDestinations.length?Math.min(160,servedHomes.length*6,servedDestinations.length*12)*(stops.some(x=>x.type==='bus_terminal')?1.25:1):0;
+ const passengers=connectivity&&servedDestinations.length?Math.round(Math.min(160,servedHomes.length*6,servedDestinations.length*12)*(stops.some(x=>x.type==='bus_terminal')?1.25:1)):0;
  return {stops:stops.length,passengers,coverage,buses:connectivity};
 }
