@@ -75,7 +75,7 @@ export function planTraffic(grid,incident=null){
  };
  add(homes,destinations,'car',12,.34);
  add(homes,parks,'pedestrian',10,.17);
- const stops=buildings(grid,['bus_stop']);
+ const stops=buildings(grid,['bus_stop','bus_terminal']);
  if(stops.length>=2){
   // Ônibus seguem paradas conectadas, não fachadas residenciais.
   const reachable=stops.filter(st=>roadAccess(grid,st.x,st.y).length);
@@ -191,7 +191,7 @@ export function advanceFleet(actors,delta,clock,grid){
 
 /** Demanda estimada por paradas atendidas, sem criar passageiros fictícios no save. */
 export function transitReport(grid){
- const stops=buildings(grid,['bus_stop']);
+ const stops=buildings(grid,['bus_stop','bus_terminal']);
  const homes=buildings(grid,['house','tower']);
  const destinations=buildings(grid,['shop','school','hospital','factory','workshop']);
  if(stops.length<2)return {stops:stops.length,passengers:0,coverage:0,buses:0};
@@ -200,6 +200,6 @@ export function transitReport(grid){
  const servedDestinations=destinations.filter(nearStop);
  const coverage=homes.length?Math.round(servedHomes.length/homes.length*100):0;
  const connectivity=planTraffic(grid).filter(x=>x.kind==='bus').length;
- const passengers=connectivity&&servedDestinations.length?Math.min(120,servedHomes.length*6,servedDestinations.length*12):0;
+ const passengers=connectivity&&servedDestinations.length?Math.min(160,servedHomes.length*6,servedDestinations.length*12)*(stops.some(x=>x.type==='bus_terminal')?1.25:1):0;
  return {stops:stops.length,passengers,coverage,buses:connectivity};
 }
