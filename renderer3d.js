@@ -48,6 +48,28 @@ export function createWorld({container,getState,onTile,onMessage}){
  ground.receiveShadow=true;scene.add(ground);
  const built=new THREE.Group();scene.add(built);
  const trafficGroup=new THREE.Group();scene.add(trafficGroup);
+ const incidentGroup=new THREE.Group();scene.add(incidentGroup);
+ let incidentKey='',incidentFlame=null;
+ function updateIncident(state,t){
+  const fire=state.fireEvents?.active;
+  const key=fire?fire.x+','+fire.y:'';
+  if(key!==incidentKey){
+   incidentKey=key;
+   if(incidentFlame){incidentGroup.remove(incidentFlame);incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentFlame=null;}
+   if(fire&&state.grid[fire.y]?.[fire.x]===fire.kind){
+    const p=locate(fire.x,fire.y),h=elevation(p.x,p.z);
+    incidentFlame=new THREE.Group();incidentFlame.position.set(p.x,h+.85,p.z);
+    for(let i=0;i<3;i++){
+     const color=[0xff752e,0xffcf4d,0xf04d27][i];
+     const mesh=new THREE.Mesh(new THREE.ConeGeometry(.17-i*.03,.55-i*.09,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.76,depthWrite:false}));
+     mesh.position.set((i-1)*.14,.35+i*.13,0);incidentFlame.add(mesh);
+    }
+    incidentGroup.add(incidentFlame);
+   }
+  }
+  if(incidentFlame){incidentFlame.rotation.y=t*.0006;incidentFlame.scale.y=1+Math.sin(t*.009)*.1;}
+ }
+
  let trafficSegments=[],trafficActors=[];
 
  const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
@@ -315,10 +337,11 @@ export function createWorld({container,getState,onTile,onMessage}){
     let y=arr.getY(i)-.24;if(y<.2)y=15;arr.setY(i,y);}arr.needsUpdate=true;}
   for(let i=0;i<constructionCranes.length;i++)constructionCranes[i].rotation.y=Math.sin(t*.00048+i)*.27;
   moveTraffic(t/1000);
+  updateIncident(getState(),t);
   renderer.render(scene,camera);
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
  destroy(){active=false;assetsAlive=false;surface.remove();
- trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
+ trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
