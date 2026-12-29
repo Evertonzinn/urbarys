@@ -1,6 +1,14 @@
-# URBARYS v0.5 — Assets isométricos
+# URBARYS v0.6 — Ruas contínuas e interface mobile
 
 City builder isométrico PWA, sem backend e sem dependências externas.
+
+## Atualização v0.6
+- Ruas construídas como segmentos contínuos, conectando centros de células adjacentes. Curvas, T e cruzamentos não dependem de sprites rotacionados.
+- Asfalto, calçadas e sinalização são desenhados em camadas para diminuir emendas visíveis.
+- Menu de construção com categorias: vias, moradias, comércio, serviços, lazer e ações.
+- Barra inferior responsiva, áreas de toque e seleção clara da ferramenta ativa.
+- Os sprites continuam sendo usados nos edifícios, serviços e vegetação.
+- Nenhuma mudança no formato de salvamento ou simulação.
 
 ## Assets v0.5
 - Os spritesheets originais são carregados de `assets/` e recortados pelo renderizador Canvas.
