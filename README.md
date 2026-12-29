@@ -1,30 +1,33 @@
-# URBARYS v0.2 — Build Your World
+# URBARYS v0.3 — Infraestrutura urbana
 
-City builder isométrico, instalável como PWA e jogável sem backend.
+City builder isométrico PWA, sem backend e sem dependências externas.
 
-## Executar
+## Novidades
+- Estradas desenhadas como malha conectada, com pontas, curvas, T e cruzamentos.
+- Terreno renderizado antes das vias para evitar descontinuidade visual.
+- Centrais elétricas, de abastecimento de água e de tratamento de esgoto.
+- Serviços distribuídos por ruas contíguas; cada rede tem alcance e capacidade próprios.
+- Moradias e comércios só operam com energia, água e esgoto.
+- Indicadores de cobertura, alertas sobre construções e inspeção de necessidades.
+- Custos diários de manutenção de cada infraestrutura.
+- Migração que preserva o progresso na chave `urbarys-save-v1` e concede bônus único de 6.500 moedas.
 
+## Instalação no Debian
 ```bash
+cd /mnt/ows-data/urbarys
+git pull --ff-only origin main
 python3 -m http.server 5173 --bind 127.0.0.1
 ```
 
-Abra http://127.0.0.1:5173 na própria máquina. Para acesso externo, configure HTTPS e controle de acesso antes de publicar.
+Use Ctrl+Shift+R no navegador após o pull. Se estiver aberto como PWA instalado, feche e reabra para atualização.
 
-## Novidades v0.2
+## Teste de aceitação
+1. Construa ruas em linha, curvas, T e cruzamentos e observe a conexão.
+2. Coloque uma central de cada serviço ao lado das ruas.
+3. Conecte essas ruas às casas; confira os indicadores de energia, água e esgoto.
+4. Demola uma rua que conecta a central; confirme a queda na cobertura.
+5. Inspecione imóveis sem serviços.
+6. Atualize a página e verifique se dinheiro, mapa e dias permanecem.
 
-- Ruas visivelmente conectadas conforme os vizinhos.
-- Construções com volumetria e fachadas aprimoradas.
-- Vegetação decorativa determinística em terrenos vazios.
-- Zoom focal com mouse, botões e gesto de pinça em tela touch.
-- Mesma chave de armazenamento de v0.1: progresso local preservado.
-- Cache de service worker versionado para atualizar o PWA.
-
-## Testes básicos
-
-- Construir ruas adjacentes nas quatro direções; validar continuidade.
-- Construir casa, comércio, prédio, parque; verificar orçamento.
-- Arrastar câmera, zoom em diferentes posições e pinça no celular.
-- Atualizar a página e confirmar persistência de dia, dinheiro e mapa.
-- Abrir sem conexão após primeira instalação.
-
-Sem dependências externas. `index.html`, `sw.js`, `manifest.webmanifest` e ícones formam o aplicativo.
+## Limitação explícita
+A distribuição dos serviços usa a rede viária, não cabos nem tubulações individuais. O modelo de infraestrutura é propositalmente simplificado nesta versão. O estado da cidade é armazenado no navegador, não sincronizado entre dispositivos.
