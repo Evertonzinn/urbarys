@@ -8,7 +8,7 @@
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#ecf7fa;background:#0d1b25;font-synthesis:none}*{box-sizing:border-box}body{margin:0;overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #f7c66c;outline-offset:2px}.app{height:100dvh;display:flex;flex-direction:column}.top{z-index:3;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 18px;background:#142d3a;border-bottom:1px solid #2e5260;box-shadow:0 5px 30px #0005}.brand{font-weight:900;font-size:20px;letter-spacing:-.5px}.brand small{display:block;font-weight:500;font-size:10px;color:#9fbfc8;letter-spacing:1.8px}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{padding:7px 12px;border:1px solid #355463;border-radius:12px;background:#1c3948;font-size:12px;color:#bbd3da}.stat b{display:block;color:white;font-size:16px;font-variant-numeric:tabular-nums}.workspace{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#244e60 0%,#102b37 65%,#10232e 100%)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.hint{position:absolute;left:14px;top:14px;max-width:290px;border-radius:12px;background:#112b36de;padding:12px 14px;color:#c1d8df;font-size:12px;line-height:1.5;pointer-events:none;border:1px solid #476677}.hint strong{color:#fff}.controls{position:absolute;right:14px;top:14px;display:flex;gap:6px}.controls button{background:#1c3a48;color:#fff;border:1px solid #4b6d7a;border-radius:10px;padding:9px 12px}.toolbar{z-index:3;display:flex;gap:9px;align-items:center;overflow-x:auto;padding:12px 14px;background:#142d3a;border-top:1px solid #355260;scrollbar-width:thin}.tool{background:#1b3d49;border:1px solid #416273;color:#d6e8ec;border-radius:12px;padding:9px 14px;min-width:116px;text-align:left;white-space:nowrap}.tool.active{border-color:#f5c56b;background:#42513f;box-shadow:inset 0 0 0 1px #f5c56b}.tool strong{display:block;font-size:13px}.tool small{display:block;font-size:11px;color:#b8cdd1;margin-top:3px}.toast{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#122936ef;box-shadow:0 6px 30px #0006;border:1px solid #648391;max-width:min(92vw,480px);text-align:center;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}.toast.show{opacity:1}.secondary{background:transparent;color:#c9e0e5;border:1px solid #486474;border-radius:10px;padding:9px 11px}.footer{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#142d3a;color:#a8c0c8;font-size:12px;border-top:1px solid #2b4a58}.footer .right{margin-left:auto}.footer button{font-size:12px}.badge{color:#a4e2bd}@media(max-width:650px){.top{padding:9px 10px}.brand{font-size:16px}.stats{gap:5px}.stat{padding:5px 8px;font-size:10px}.stat b{font-size:13px}.toolbar{padding:9px}.tool{min-width:105px}.hint{font-size:11px;max-width:208px;left:7px;top:7px;padding:8px}.controls{right:7px;top:7px}.footer{padding:7px 10px}.footer .hide-mobile{display:none}}
 
-/* v0.4: edifícios sólidos e infraestrutura compacta */
+/* v0.5: renderização com assets isométricos e fallback Canvas */
 .workspace:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#acd7e609 0%,transparent 37%,#03131a35 100%)}
 .stat{backdrop-filter:blur(8px)}
 .controls button{min-width:42px;min-height:42px;font-weight:800}
@@ -29,6 +29,37 @@ const N=22,KEY='urbarys-save-v1',cost={road:80,house:350,tower:1200,shop:650,par
 const UTILITIES={power:{name:'Energia',capacity:220,reach:19,upkeep:55},water:{name:'Água',capacity:180,reach:16,upkeep:38},sewage:{name:'Esgoto',capacity:180,reach:16,upkeep:44}};
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],validTiles=['road','house','tower','shop','park','power','water','sewage'];
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),stage=document.querySelector('#workspace');
+const SPRITE_PATHS={terrain:'./assets/tiles/terrain-roads.png',buildings:'./assets/buildings/residential-commercial.png',utilities:'./assets/utilities/utilities-park-trees.png',decor:'./assets/decor/props.png'};
+const sprites={};
+for(const [kind,url] of Object.entries(SPRITE_PATHS)){
+ const img=new Image();img.decoding='async';img.onload=()=>{sprites[kind]=img;};img.onerror=()=>{console.warn('URBARYS: asset indisponível',url);};
+ img.src=url;
+}
+// Regiões independentes nos spritesheets originais de 1254×1254.
+// Formato [x,y,largura,altura]. A base do sprite é ancorada no centro do lote.
+const ATLAS={
+ grass:['terrain',140,25,445,300],selected:['terrain',665,25,445,300],
+ straight:['terrain',140,326,445,310],corner:['terrain',665,326,445,310],
+ junction:['terrain',140,622,445,300],cross:['terrain',665,622,445,300],
+ end:['terrain',140,905,445,300],plaza:['terrain',665,905,445,300],
+ house0:['buildings',42,30,370,370],house1:['buildings',432,30,385,370],house2:['buildings',835,30,390,370],
+ tower0:['buildings',85,388,518,517],tower1:['buildings',645,388,535,517],
+ shop0:['buildings',78,903,520,350],shop1:['buildings',650,903,520,350],
+ power:['utilities',45,45,563,460],water:['utilities',640,45,570,460],
+ sewage:['utilities',45,485,563,390],park:['utilities',640,485,570,390],
+ tree0:['utilities',32,875,360,365],tree1:['utilities',437,875,360,365],tree2:['utilities',830,875,380,365],
+ bench:['decor',60,60,370,385],lamp:['decor',460,45,345,400],bus:['decor',820,45,390,400],
+ fountain:['decor',60,453,370,410],crane:['decor',450,453,365,410],bin:['decor',840,453,340,410],
+ flower:['decor',65,865,360,355],bike:['decor',450,865,350,355],kiosk:['decor',840,865,340,355]
+};
+function spriteDraw(id,cx,baseline,width,height,mirrorX=1,mirrorY=1){
+ const def=ATLAS[id];if(!def)return false;const im=sprites[def[0]];if(!im||!im.complete||!im.naturalWidth)return false;
+ const [kind,x,y,sw,sh]=def;const rh=height||width*sh/sw;
+ ctx.save();ctx.translate(cx,baseline);ctx.scale(mirrorX,mirrorY);
+ ctx.drawImage(im,x,y,sw,sh,-width/2,-rh,width,rh);ctx.restore();
+ return true;
+}
+
 const $=s=>document.querySelector(s);let state,selected='road',zoom=1,ox=0,oy=0,hover=null,paused=false,ticks=0,last=performance.now(),pointer=null,drag=false,toastTimer;
 function init(){const grid=Array.from({length:N},()=>Array(N).fill(null));for(let x=8;x<=13;x++)grid[11][x]='road';grid[10][10]='house';grid[10][12]='house';grid[12][11]='park';return {grid,money:11000,day:1,utilityGrantV3:true};}
 function safeLoad(){try{const o=JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('cidade-viva-v1'));if(o&&Array.isArray(o.grid)&&o.grid.length===N&&o.grid.every(r=>Array.isArray(r)&&r.length===N&&r.every(t=>t===null||validTiles.includes(t)))&&Number.isFinite(o.money)&&Number.isFinite(o.day))return o;}catch{}return init();}
@@ -89,7 +120,30 @@ function facadeWindow(cx,gy,ix,iy,side,lit,s){
  const color=lit?'#ffe6a0':'#b3e3ed';
  poly([[cx+ox*s,gy+dy*s],[cx+(ox+3)*s,gy+(dy+1.5)*s],[cx+(ox+3)*s,gy+(dy+6)*s],[cx+ox*s,gy+(dy+4.5)*s]],color,'#3a6673',.45*s);
 }
+
+function assetStructure(x,y,t){
+ const p=project(x,y),s=zoom,cx=p.x,base=p.y+18*s;
+ if(t==='road'){
+  const links=roadNeighbors(x,y),count=links.filter(Boolean).length;
+  let sprite=count>=4?'cross':count===3?'junction':count===2?(links[0]&&links[2]||links[1]&&links[3]?'straight':'corner'):count===1?'end':'straight';
+  // A reflexão ajusta a orientação visual; a rede lógica continua independente da arte.
+  const mirrorX=links[1]||links[2]?1:-1,mirrorY=links[2]||links[3]?1:-1;
+  return spriteDraw(sprite,cx,base+4*s,42*s,undefined,mirrorX,mirrorY);
+ }
+ let id;
+ const variant=(x*31+y*17+x*y)%3;
+ if(t==='house')id='house'+variant;
+ else if(t==='tower')id='tower'+(variant%2);
+ else if(t==='shop')id='shop'+(variant%2);
+ else if(t==='park')id='park';
+ else if(['power','water','sewage'].includes(t))id=t;
+ else return false;
+ const width=(t==='house'?43:t==='tower'?48:t==='shop'?47:t==='park'?46:56)*s;
+ // Altura proporcional ao aspecto original, nunca esticar edifícios.
+ return spriteDraw(id,cx,base,width);
+}
 function structure(x,y,t){
+ if(assetStructure(x,y,t))return;
  const p=project(x,y),s=zoom,cy=p.y+10*s,cx=p.x;
  if(t==='road'){
   diamond(x,y,'#62777e','#8bada7');
@@ -160,7 +214,11 @@ function structure(x,y,t){
  }
 }
 function tree(x,y,s){ctx.fillStyle='#855c3d';ctx.fillRect(x-1.5*s,y-10*s,3*s,13*s);ctx.beginPath();ctx.arc(x,y-13*s,8*s,0,Math.PI*2);ctx.fillStyle='#286f4c';ctx.fill();ctx.beginPath();ctx.arc(x-3*s,y-16*s,5*s,0,Math.PI*2);ctx.fillStyle='#4eaf66';ctx.fill();}
-function decor(x,y){const n=(x*92821+y*68917+x*y*97)%31;if(n!==0&&n!==4)return;const p=project(x,y),s=zoom;tree(p.x+(n===0?-7:6)*s,p.y+9*s,s*(n===0?.45:.36));}
+function decor(x,y){
+ const n=(x*92821+y*68917+x*y*97)%37;if(n!==0&&n!==4)return;
+ const p=project(x,y),s=zoom,id='tree'+((x*7+y*13)%3);
+ if(!spriteDraw(id,p.x,p.y+19*s,25*s))tree(p.x+(n===0?-7:6)*s,p.y+9*s,s*.43);
+}
 function draw(){
  if(!w||!h)return;ctx.clearRect(0,0,w,h);ctx.save();
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)diamond(x,y,(x+y)%2?'#4c936e':'#559c73','#6aaa83');
