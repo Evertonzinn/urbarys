@@ -100,10 +100,10 @@ export function createWorld({container,getState,onTile,onMessage}){
  function buildConstruction(x,y,pos,h,phase,level){
   const footprint=1.7,frameHeight=.5+phase*.42;
   box(built,footprint,.09,footprint,pbr(0x8d8d7e,.96),pos.x,h+.085,pos.z,false);
-  if(phase<=1&&attachModel('construction',level>=2?1:0,x,y,1.3,pos,h))return;
+  const siteLoaded=phase<=1&&attachModel('construction',level>=2?1:0,x,y,1.3,pos,h);
   // Foundation, rising walls, scaffolding and finishing crane.
   const slab=pbr(0xb4b6aa,.92),steel=pbr(0xe9bd54,.62,.26),scaffold=pbr(0x788c8c,.75,.22);
-  if(phase>=1)box(built,1.24,frameHeight,1.22,slab,pos.x,h+.1+frameHeight/2,pos.z);
+  if(phase>=1&&!siteLoaded)box(built,1.24,frameHeight,1.22,slab,pos.x,h+.1+frameHeight/2,pos.z);
   for(const dx of [-.78,.78])for(const dz of [-.78,.78]){
    box(built,.055,1.45,.055,scaffold,pos.x+dx,h+.78,pos.z+dz,false);
   }
@@ -135,11 +135,13 @@ export function createWorld({container,getState,onTile,onMessage}){
  function placeStreetLamp(x,y,h,idx){
   const pos=locate(x,y),lx=pos.x+.76,lz=pos.z-.73;
   const requested=Array.isArray(catalog.streetlight)&&catalog.streetlight.length>0;
-  if(requested&&attachModel('streetlight',0,x,y,1.9,{x:lx,z:lz},h))return;
+  const modelLoaded=requested&&attachModel('streetlight',0,x,y,1.9,{x:lx,z:lz},h);
   const metal=pbr(0x566b73,.48,.6);
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.043,2.25,7),metal);
-  post.position.set(lx,h+1.17,lz);built.add(post);
-  box(built,.34,.055,.09,metal,lx-.14,h+2.26,lz,false);
+  if(!modelLoaded){
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.043,2.25,7),metal);
+   post.position.set(lx,h+1.17,lz);built.add(post);
+   box(built,.34,.055,.09,metal,lx-.14,h+2.26,lz,false);
+  }
   const bulb=new THREE.Mesh(new THREE.BoxGeometry(.24,.045,.1),lampGlass);
   bulb.position.set(lx-.27,h+2.2,lz);built.add(bulb);
   nightLamps.push(bulb);
