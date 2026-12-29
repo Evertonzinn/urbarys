@@ -2,7 +2,6 @@
 import json
 import re
 import shutil
-import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -10,16 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path.home() / "Downloads" / "pwa"
 TARGET = ROOT / "assets" / "city3d"
 CATEGORIES = {
-    "house": (r"house|home|residen|suburb|villa|cottage|bungalow", 4),
-    "tower": (r"apartment|tower|skyscraper|highrise|residential|condo", 4),
-    "shop": (r"shop|store|market|commercial|retail|restaurant|cafe", 3),
-    "factory": (r"factory|industry|industrial|warehouse|plant", 3),
-    "workshop": (r"workshop|garage|construction|building_site", 2),
-    "power": (r"power|electric|generator|energy", 2),
-    "water": (r"water_tower|water_plant|waterworks", 2),
-    "sewage": (r"sewage|wastewater|treatment", 2),
+    "house": ["casa_economica", "casa_media", "casa_alto_padrao", "predio_apartamentos"],
+    "tower": ["predio_economico", "predio_apartamentos", "predio_alto", "predio_misto"],
+    "shop": ["loja_simples", "loja_esquina", "mercado", "shopping"],
+    "factory": ["fabrica", "galpao", "serraria"],
+    "workshop": ["oficina", "marmoraria", "olaria"],
+    "power": ["subestacao", "termeletrica", "usina_solar"],
+    "water": ["caixa_dagua", "eta", "reservatorio"],
+    "sewage": ["ete", "biodigestor"],
+    "park": ["parque", "praca", "parquinho"],
 }
-STOP = re.compile(r"road|street|traffic|wheel|lamp|tree|person|character|fence|sign|prop|bench|floor|wall|trim|roof|column|brick|window|door|rail", re.I)
 def safe_name(name):
     return re.sub(r"[^a-z0-9_-]+", "_", Path(name).stem.lower()).strip("_")
 
@@ -30,21 +29,17 @@ def main():
     if not packs:
         raise SystemExit("Não encontrei kit-cidade-lowpoly-main.zip em ~/Downloads/pwa ou assets/importados.")
     archive = packs[0]
-    files = []
     with zipfile.ZipFile(archive) as z:
+        available = {}
         for entry in z.infolist():
-            p = PurePosixPath(entry.filename)
-            if entry.is_dir() or p.suffix.lower() != ".glb" or entry.file_size > 15_000_000:
+            if entry.is_dir() or PurePosixPath(entry.filename).suffix.lower() != ".glb":
                 continue
-            name = safe_name(p.name)
-            if not name or STOP.search(name):
+            if entry.file_size > 15_000_000:
                 continue
-            files.append((entry, name))
-        files.sort(key=lambda item: (len(item[1]), item[1]))
+            available[safe_name(PurePosixPath(entry.filename).name)] = entry
         selected = {}
-        for category, (pattern, count) in CATEGORIES.items():
-            candidates = [(item,name) for item,name in files if re.search(pattern, name, re.I)]
-            selected[category] = candidates[:count]
+        for category, names in CATEGORIES.items():
+            selected[category] = [(available[name], name) for name in names if name in available]
         TOTAL_LIMIT = 70_000_000
         current = 0
         catalog = {}
@@ -71,7 +66,7 @@ def main():
     print("Catálogo:", manifest)
     for category, paths in catalog.items():
         print(f"  {category}: {len(paths)} modelo(s)")
-    print(f"Total: {current/1_000_000:.1f} MB · nenhum arquivo existente do jogo foi sobrescrito.")
+    print(f"Total: {current/1_000_000:.1f} MB · arquivos existentes preservados.")
     if not catalog:
         print("Nenhum nome de modelo correspondeu às categorias. Envie a lista de nomes .glb para seleção.")
 if __name__ == "__main__":
