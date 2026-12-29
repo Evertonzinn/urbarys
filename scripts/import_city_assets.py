@@ -24,6 +24,7 @@ CATEGORIES = {
     "hospital": ["hospital"],
     "fire": ["bombeiros"],
     "streetlight": ["poste_luz", "poste_solar", "poste_energia"],
+    "bus_stop": ["ponto_onibus"],
     "terrain": ["grama", "arvores_mata", "arbustos", "morro"],
 }
 def safe_name(name):
