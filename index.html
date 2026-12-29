@@ -150,7 +150,7 @@
 <main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><button class="progress-trigger" type="button" id="progressOpen">🎯 Missões <strong id="missionsCount"></strong></button><button type="button" class="civic-trigger" id="civicOpen">🏛️ Prefeitura <strong id="civicCount"></strong></button><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
  <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><div class="drawer-actions"><button class="production-open" id="economyOpen" type="button">📦 Produção</button><button class="secondary" id="pause">⏸ Pausar</button><button class="secondary" id="reset">Nova cidade</button></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
- <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="vias" data-tool="bus_terminal"><strong>🚌 Terminal</strong><small>💰 1.900 · nível 3</small></button><button class="tool" data-category="vias" data-tool="bus_stop"><strong>🚏 Ponto de ônibus</strong><small>💰 320 · nível 2</small></button><button class="tool" data-category="servicos" data-tool="police"><strong>🚓 Polícia</strong><small>💰 1.800 · segurança</small></button><button class="tool" data-category="servicos" data-tool="school"><strong>🏫 Escola</strong><small>💰 1.500 · educação</small></button><button class="tool" data-category="servicos" data-tool="hospital"><strong>🏥 Hospital</strong><small>💰 2.400 · saúde</small></button><button class="tool" data-category="servicos" data-tool="fire"><strong>🚒 Bombeiros</strong><small>💰 2.100 · prevenção</small></button><button class="tool" data-category="industria" data-tool="factory"><strong>🏭 Fábrica</strong><small>💰 900 · matérias-primas</small></button><button class="tool" data-category="industria" data-tool="workshop"><strong>🧰 Oficina de produção</strong><small>💰 750 · produtos</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
+ <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="vias" data-tool="bus_terminal"><strong>🚌 Terminal</strong><small>💰 1.900 · nível 3</small></button><button class="tool" data-category="vias" data-tool="bus_stop"><strong>🚏 Ponto de ônibus</strong><small>💰 320 · nível 2</small></button><button class="tool" data-category="servicos" data-tool="police"><strong>🚓 Polícia</strong><small>💰 1.800 · segurança</small></button><button class="tool" data-category="servicos" data-tool="school"><strong>🏫 Escola</strong><small>💰 1.500 · nível 3</small></button><button class="tool" data-category="servicos" data-tool="hospital"><strong>🏥 Hospital</strong><small>💰 2.400 · nível 4</small></button><button class="tool" data-category="servicos" data-tool="fire"><strong>🚒 Bombeiros</strong><small>💰 2.100 · nível 3</small></button><button class="tool" data-category="industria" data-tool="factory"><strong>🏭 Fábrica</strong><small>💰 900 · matérias-primas</small></button><button class="tool" data-category="industria" data-tool="workshop"><strong>🧰 Oficina de produção</strong><small>💰 750 · produtos</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
  <div class="categories" role="group" aria-label="Categorias">
  <button class="category" type="button" data-category-tab="vias" aria-pressed="true"><span class="category-icon">🛣️</span>Vias</button>
  <button class="category" type="button" data-category-tab="moradias" aria-pressed="false"><span class="category-icon">🏘️</span>Moradias</button>
@@ -466,6 +466,17 @@ function migrateCivic(){
 }
 migrateCivic();
 
+const FIRE_RULES=Object.freeze({minLevel:3,minPopulation:120,minDevelopedLots:6,intervalDays:7,responseWindowDays:3});
+function fireReadiness(){
+ const metrics=stats(),level=metrics.cityLevel.level,population=metrics.population;
+ let developed=0,operationalStations=0;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const tile=state.grid[y][x];
+  if(['house','tower','shop','factory','workshop'].includes(tile)&&hasRoad(x,y))developed++;
+  if(tile==='fire'&&hasRoad(x,y)&&!(state.publicWorks?.[x+','+y]?.readyAt>Date.now()))operationalStations++;
+ }
+ return {eligible:level>=FIRE_RULES.minLevel&&population>=FIRE_RULES.minPopulation&&developed>=FIRE_RULES.minDevelopedLots&&operationalStations>0,level,population,developed,operationalStations};
+}
 function migrateFires(){
  if(!state.fireEvents||typeof state.fireEvents!=='object'||Array.isArray(state.fireEvents))state.fireEvents={};
  const f=state.fireEvents;
@@ -499,13 +510,15 @@ function runFireEvents(){
   }
   return;
  }
- if(state.day-f.lastDay<7)return;
+ const readiness=fireReadiness();
+ if(!readiness.eligible){f.lastDay=state.day;return;}
+ if(state.day-f.lastDay<FIRE_RULES.intervalDays)return;
  f.lastDay=state.day;
  const sites=[];
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(['house','tower','shop','factory','workshop'].includes(state.grid[y][x])&&hasRoad(x,y))sites.push({x,y,kind:state.grid[y][x]});
- if(sites.length<3)return;
+ if(sites.length<FIRE_RULES.minDevelopedLots)return;
  const target=sites[(Math.floor(state.day/7)*13+sites.length*3)%sites.length];
- f.active={...target,day:state.day,deadline:state.day+3};
+ f.active={...target,day:state.day,deadline:state.day+FIRE_RULES.responseWindowDays};
  notify('🚨 Incêndio registrado! Abra a Prefeitura para mobilizar bombeiros.');
 }
 function dispatchFire(){
@@ -548,6 +561,8 @@ function renderCivic(){
  $('#civicCount').textContent=open||state.fireEvents.active?'● 1':'';
  const metric=stats(),coverageText='<span>🚦 Fluidez: '+metric.traffic.flow+'%</span><span>🚌 Transporte: '+metric.transit.passengers+' passageiros/dia · '+metric.transit.stops+' pontos</span>'+Object.entries(metric.civicCoverage).map(([key,v])=>'<span>'+CIVIC_SERVICES[key].name+': '+v.percent+'%</span>').join('');
  let html='<div class="civic-balance"><span>Nível '+metric.cityLevel.level+' · '+metric.cityLevel.name+'</span>'+coverageText+'<span>Aprovação: <strong>'+c.approval+'%</strong></span><span>Caixa municipal: '+state.money.toLocaleString('pt-BR')+' moedas</span><span>Dia '+state.day+'</span></div>';
+ const fireStatus=fireReadiness();
+ html+='<p class="civic-subtitle">🚒 Incêndios: '+(fireStatus.eligible?'Risco ativo':'Bloqueados até nível '+FIRE_RULES.minLevel+', '+FIRE_RULES.minPopulation+' habitantes, '+FIRE_RULES.minDevelopedLots+' construções e quartel operacional')+'. Quartéis ativos: '+fireStatus.operationalStations+'.</p>';
  const incident=state.fireEvents.active;
  if(incident){const station=respondingStation(incident.x,incident.y);
   html+='<article class="civic-issue"><strong>🚨 Incêndio em '+({house:'residência',tower:'prédio',shop:'comércio',factory:'indústria',workshop:'oficina'}[incident.kind])+'</strong><p>Bairro ('+(incident.x+1)+', '+(incident.y+1)+'). Prazo até o dia '+incident.deadline+'. Sem resposta: −450 moedas e −5 pontos de aprovação.</p><button type="button" class="civic-choice" id="dispatchFire" '+(!station||state.money<180?'disabled':'')+'><strong>🚒 Mobilizar bombeiros · 180 moedas</strong><small>'+(station?'Quartel a '+station.dist+' lotes · aprovação +3':'Sem quartel operacional no alcance')+'</small></button></article>';
@@ -581,7 +596,7 @@ const MISSION_DEFS=[
  {id:'city_level3',name:'Cidade em crescimento',label:'Alcance nível 3',type:'level',required:3,dollars:280,gems:6,rare:'blueprint'},
  {id:'fire_rescue',name:'Resposta rápida',label:'Controle 2 incêndios com bombeiros',type:'fire_rescue',required:2,dollars:240,gems:4,rare:'alloy'}
 ];
-const BUILD_UNLOCK={bus_terminal:3,bus_stop:2,school:2,police:2,hospital:3,fire:3,tower:3};
+const BUILD_UNLOCK={bus_terminal:3,bus_stop:2,school:3,police:2,hospital:4,fire:3,tower:3};
 function migrateProgress(){
  if(!state.progress||typeof state.progress!=='object'||Array.isArray(state.progress))state.progress={};
  const p=state.progress;
