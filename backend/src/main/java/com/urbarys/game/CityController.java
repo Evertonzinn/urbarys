@@ -111,7 +111,7 @@ class CityController {
             throw new SQLException("Invalid persisted city",ex);
         }
     }
-    private ObjectNode newCity(){
+    ObjectNode newCity(){
         ObjectNode state=json.createObjectNode();
         ArrayNode grid=state.putArray("grid");
         for(int y=0;y<SIZE;y++){
@@ -132,7 +132,7 @@ class CityController {
         state.put("lastTick",System.currentTimeMillis());
         return state;
     }
-    private void apply(ObjectNode state,Command action){
+    void apply(ObjectNode state,Command action){
         String type=action.type().toUpperCase(java.util.Locale.ROOT);
         switch(type){
             case "BUILD" -> build(state,action);
