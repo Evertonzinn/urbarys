@@ -2,7 +2,7 @@ import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
-const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b};
+const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
 const noise=(x,y)=>{let a=Math.sin(x*127.1+y*311.7)*43758.5453;return a-Math.floor(a);};
 const elevation=(x,z)=>Math.sin(x*.13)*.22+Math.cos(z*.16)*.16+Math.sin((x+z)*.27)*.09;
 function textureMaps(){
