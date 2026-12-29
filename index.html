@@ -499,6 +499,12 @@ function respondingStation(x,y){
 }
 function runFireEvents(){
  const f=state.fireEvents;
+ const readiness=fireReadiness();
+ if(!readiness.eligible){
+  // Também encerra incidentes legados criados antes dos requisitos desta versão.
+  f.active=null;f.lastDay=state.day;
+  return;
+ }
  if(f.active){
   const incident=f.active;
   if(state.grid[incident.y]?.[incident.x]!==incident.kind){f.active=null;return;}
@@ -510,8 +516,6 @@ function runFireEvents(){
   }
   return;
  }
- const readiness=fireReadiness();
- if(!readiness.eligible){f.lastDay=state.day;return;}
  if(state.day-f.lastDay<FIRE_RULES.intervalDays)return;
  f.lastDay=state.day;
  const sites=[];
