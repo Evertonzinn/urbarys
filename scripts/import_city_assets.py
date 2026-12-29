@@ -18,6 +18,7 @@ CATEGORIES = {
     "water": ["caixa_dagua", "eta", "reservatorio"],
     "sewage": ["ete", "biodigestor"],
     "park": ["parque", "praca", "parquinho"],
+    "construction": ["canteiro_obras", "canteiro_obras_grande"],
 }
 def safe_name(name):
     return re.sub(r"[^a-z0-9_-]+", "_", Path(name).stem.lower()).strip("_")
