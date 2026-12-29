@@ -47,6 +47,45 @@ export function createWorld({container,getState,onTile,onMessage}){
  geometry.computeVertexNormals();
  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),metalness:0.02,roughness:.95,normalScale:new THREE.Vector2(.28,.28)}));
  ground.receiveShadow=true;scene.add(ground);
+ // Overlay adaptado ao relevo: uma textura viária contínua em vez de 1024 blocos.
+ const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=1024;
+ const roadContext=roadCanvas.getContext('2d'),roadTexture=new THREE.CanvasTexture(roadCanvas);
+ roadTexture.colorSpace=THREE.SRGBColorSpace;
+ const roadGeometry=geometry.clone(),roadPositions=roadGeometry.attributes.position;
+ for(let i=0;i<roadPositions.count;i++)roadPositions.setY(i,roadPositions.getY(i)+.065);
+ const roadSurface=new THREE.Mesh(roadGeometry,new THREE.MeshBasicMaterial({map:roadTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ roadSurface.renderOrder=2;scene.add(roadSurface);
+ function paintRoads(grid){
+  const ctx=roadContext,c=32;
+  ctx.clearRect(0,0,1024,1024);
+  ctx.fillStyle='#b2b8a9';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road')ctx.fillRect(x*c+1,y*c+1,c-2,c-2);
+  ctx.fillStyle='#394249';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road')ctx.fillRect(x*c+3,y*c+3,c-6,c-6);
+  // Emendas abertas para uma via contínua entre os centros.
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
+   if(grid[y]?.[x+1]==='road'){
+    ctx.fillStyle='#b2b8a9';ctx.fillRect(x*c+29,y*c+1,6,30);
+    ctx.fillStyle='#394249';ctx.fillRect(x*c+29,y*c+3,6,26);
+   }
+   if(grid[y+1]?.[x]==='road'){
+    ctx.fillStyle='#b2b8a9';ctx.fillRect(x*c+1,y*c+29,30,6);
+    ctx.fillStyle='#394249';ctx.fillRect(x*c+3,y*c+29,26,6);
+   }
+  }
+  ctx.lineWidth=1.2;ctx.strokeStyle='#d9c99e';ctx.setLineDash([6,6]);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'){
+   if(grid[y]?.[x+1]==='road'){ctx.beginPath();ctx.moveTo(x*c+16,y*c+16);ctx.lineTo(x*c+48,y*c+16);ctx.stroke();}
+   if(grid[y+1]?.[x]==='road'){ctx.beginPath();ctx.moveTo(x*c+16,y*c+16);ctx.lineTo(x*c+16,y*c+48);ctx.stroke();}
+  }
+  ctx.setLineDash([]);
+  ctx.fillStyle='#e9e8da';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y]?.[x]==='road'&&
+   [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy]?.[x+dx]==='road').length>=3){
+   for(let k=0;k<4;k++)ctx.fillRect(x*c+7+k*5,y*c+4,3,9);
+  }
+  roadTexture.needsUpdate=true;
+ }
  const built=new THREE.Group();scene.add(built);
  const trafficGroup=new THREE.Group();scene.add(trafficGroup);
  const incidentGroup=new THREE.Group();scene.add(incidentGroup);
@@ -224,6 +263,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
+  paintRoads(grid);
   rebuildTraffic(state);
   const roadXY=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -262,13 +302,6 @@ export function createWorld({container,getState,onTile,onMessage}){
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
    }
   }
-  // Faixas de pedestres sinalizadas no pavimento dos cruzamentos.
-  const crossing=pbr(0xe1e6e2,.95);
-  for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
-   for(let k=-2;k<=2;k++){
-    box(built,.09,.014,.37,crossing,road.x+k*.19,road.h+.07,road.z-.58,false);
-   }
-  }
   // Semáforos compartilhados com a lógica de circulação; criados apenas em cruzamentos.
   const poleMetal=pbr(0x4b5c64,.6,.25);
   for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
@@ -282,16 +315,9 @@ export function createWorld({container,getState,onTile,onMessage}){
     built.add(mesh);signalIndicators.push({mesh,x:road.tx,y:road.ty,axis});
    }
   }
-  // Ruas conectadas geometricamente, com cruzamentos sem peças sobrepostas.
-  for(let i=0;i<roadXY.length;i++){
-   const road=roadXY[i];
-   box(built,1.93,.022,1.93,asphalt,road.x,road.h+.048,road.z,false);
-   for(const [dx,dy] of [[1,0],[0,1]])if(grid[road.ty+dy]?.[road.tx+dx]==='road'){
-    const to=locate(road.tx+dx,road.ty+dy),yy=(road.h+elevation(to.x,to.z))/2+.085;
-    if(dx)box(built,2.05,.035,.11,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
-    else box(built,.11,.035,2.05,lane,(road.x+to.x)/2,yy,(road.z+to.z)/2,false);
-   }
-   if(i%5===0)placeStreetLamp(road.tx,road.ty,road.h,i);
+  // Pavimento e faixas são desenhados em paintRoads, com uma única malha.
+  for(let i=0;i<roadXY.length;i+=5){
+   const road=roadXY[i];placeStreetLamp(road.tx,road.ty,road.h,i);
   }
  }
  let signature='',frame=0,active=true,drag=null,lastTouch=0,lastWeather=-1,lastTrafficRender=0;
@@ -358,6 +384,6 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();for(const signal of signalIndicators)signal.mesh.material.dispose();
+ destroy(){active=false;assetsAlive=false;surface.remove();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
