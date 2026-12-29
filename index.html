@@ -785,45 +785,32 @@ function decor(x,y){
  if(!spriteDraw(id,p.x,p.y+19*s,25*s))tree(p.x+(n===0?-7:6)*s,p.y+9*s,s*.43);
 }
 
-let trafficNetworkKey='',trafficSegments=[];
-function roadTrafficSegments(){
- const key=state.grid.map(row=>row.map(c=>c==='road'?'1':'0').join('')).join('');
- if(key===trafficNetworkKey)return trafficSegments;
- trafficNetworkKey=key;trafficSegments=[];
- for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(state.grid[y][x]==='road'){
-  if(state.grid[y][x+1]==='road')trafficSegments.push([x,y,x+1,y]);
-  if(state.grid[y+1]?.[x]==='road')trafficSegments.push([x,y,x,y+1]);
- }
- return trafficSegments;
-}
+// A mesma malha de rotas é usada nas visualizações 2D e 3D.
+let trafficPlanner=null,traffic2DKey='',traffic2DRoutes=[];
+import('./traffic-routing.js').then(mod=>{trafficPlanner=mod;traffic2DKey='';}).catch(err=>console.warn('Rotas indisponíveis',err));
 function drawTraffic2D(){
- const links=roadTrafficSegments();if(!links.length)return;
+ if(!trafficPlanner)return;
+ const incident=state.fireEvents?.active,incidentKey=incident?incident.x+','+incident.y:'';
+ const key=state.grid.map(row=>row.map(t=>t||'.').join(',')).join('|')+'|'+incidentKey;
+ if(key!==traffic2DKey){traffic2DKey=key;traffic2DRoutes=trafficPlanner.planTraffic(state.grid,incident);}
  const t=performance.now()/1000;
- const fireFleet=buildingSites('fire').length>0;
- const policeFleet=buildingSites('police').length>0;
- const cars=Math.min(17,Math.max(2,Math.floor(links.length/2)));
- for(let i=0;i<cars;i++){
-  const segment=links[(i*19+3)%links.length],phase=(t*(.15+(i%3)*.025)+i*.147)%1;
-  const a=project(segment[0],segment[1]),b=project(segment[2],segment[3]);
-  const x=a.x+(b.x-a.x)*phase,y=a.y+(b.y-a.y)*phase+10*zoom;
-  const kind=fireFleet&&i===0?'fire':policeFleet&&i===1?'police':'car';
-  const color=kind==='fire'?'#df5850':kind==='police'?'#e5e7f0':['#e3d39d','#80b8c7','#f4c66c','#b1c9bd'][i%4];
-  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-  ctx.fillStyle='#0d252a55';ctx.fillRect(-4*zoom,-1.7*zoom,9*zoom,4*zoom);
-  ctx.fillStyle=color;ctx.fillRect(-4*zoom,-3*zoom,8*zoom,5*zoom);
+ for(const route of traffic2DRoutes){
+  const pos=trafficPlanner.positionOnRoute(route,t);
+  if(!pos)continue;
+  const center=project(pos.x,pos.y),x=center.x,y=center.y+10*zoom;
+  const pedestrian=route.kind==='pedestrian';
+  if(pedestrian){
+   ctx.save();ctx.fillStyle='#d9c4a6';ctx.beginPath();ctx.arc(x+4*zoom,y-4*zoom,1.6*zoom,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#78b8b9';ctx.lineWidth=1.3*zoom;ctx.beginPath();ctx.moveTo(x+4*zoom,y-2.2*zoom);ctx.lineTo(x+4*zoom,y+2*zoom);ctx.stroke();ctx.restore();continue;
+  }
+  const orientation=Math.atan2(pos.dy*10+pos.dx*10,pos.dx*20-pos.dy*20);
+  const tint=route.kind==='fire'?'#df5850':route.kind==='police'?'#f0f3f5':['#e3d39d','#80b8c7','#f4c66c'][Math.abs(route.origin[0]+route.origin[1])%3];
+  ctx.save();ctx.translate(x,y);ctx.rotate(orientation);
+  ctx.fillStyle='#14292f77';ctx.fillRect(-4*zoom,-1.7*zoom,9*zoom,4*zoom);
+  ctx.fillStyle=tint;ctx.fillRect(-4*zoom,-3*zoom,8*zoom,5*zoom);
   ctx.fillStyle='#335b75';ctx.fillRect(-1.7*zoom,-2.2*zoom,3.6*zoom,3.5*zoom);
-  if(kind!=='car'){ctx.fillStyle=kind==='fire'?'#fff5d8':'#dd4444';ctx.fillRect(-.6*zoom,-3.3*zoom,2*zoom,1.3*zoom);}
+  if(route.kind==='fire'||route.kind==='police'){ctx.fillStyle=route.kind==='fire'?'#fff5d8':'#dd4444';ctx.fillRect(-.6*zoom,-3.3*zoom,2*zoom,1.3*zoom);}
   ctx.restore();
- }
- const walkers=Math.min(11,Math.max(2,Math.floor(links.length/3)));
- for(let i=0;i<walkers;i++){
-  const segment=links[(i*11+7)%links.length],phase=(t*(.06+i%3*.011)+i*.271)%1;
-  const a=project(segment[0],segment[1]),b=project(segment[2],segment[3]);
-  const x=a.x+(b.x-a.x)*phase,y=a.y+(b.y-a.y)*phase+3*zoom;
-  ctx.save();ctx.fillStyle=['#d9c4a6','#e0ac8d','#b1c6d4'][i%3];
-  ctx.beginPath();ctx.arc(x,y-2.9*zoom,1.6*zoom,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=['#f6d79d','#7db6bd','#d18a85'][i%3];ctx.lineWidth=1.4*zoom;
-  ctx.beginPath();ctx.moveTo(x,y-1.5*zoom);ctx.lineTo(x,y+2*zoom);ctx.stroke();ctx.restore();
  }
 }
 function drawRoadNetwork(){
