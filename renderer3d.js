@@ -33,6 +33,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,MAX_PIXEL_RATIO));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.domElement.className='three-viewport';
  renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1';
@@ -260,7 +261,25 @@ export function createWorld({container,getState,onTile,onMessage}){
     head.position.y=.3;model.add(head);
    }else{
     const glass=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.17),new THREE.MeshStandardMaterial({color:0x567f9a,roughness:.3}));
-    glass.position.y=.275;model.add(glass);
+    glass.position.y=kind==='bus'?.33:.275;model.add(glass);
+    const tyre=new THREE.MeshStandardMaterial({color:0x28333a,roughness:.96});
+    const wheelRadius=kind==='bus'?.08:.064;
+    for(const dx of (kind==='bus'?[-.21,.21]:[-.12,.12]))for(const dz of [-.12,.12]){
+     const wheel=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.045,10),tyre);
+     wheel.rotation.x=Math.PI/2;wheel.position.set(dx,.085,dz);model.add(wheel);
+    }
+    if(kind==='bus'){
+     const windows=new THREE.MeshStandardMaterial({color:0x7eaec3,metalness:.15,roughness:.26});
+     for(const dx of [-.22,0,.22]){
+      const w=new THREE.Mesh(new THREE.BoxGeometry(.14,.11,.012),windows);
+      w.position.set(dx,.34,.15);model.add(w);
+     }
+    }
+    if(kind==='fire'||kind==='police'){
+     const beacon=new THREE.Mesh(new THREE.BoxGeometry(.14,.035,.07),
+      new THREE.MeshBasicMaterial({color:kind==='fire'?0xeed8b0:0xcc4e47}));
+     beacon.position.set(0,.34,0);model.add(beacon);
+    }
    }
    trafficGroup.add(model);
    trafficActors.push({model,route,pedestrian,runtime:{}});
