@@ -357,14 +357,14 @@ function renderResidence(){
  if(!selectedResidence)return;
  const {x,y}=selectedResidence;
  if(state.grid[y]?.[x]!=='house'){closeResidence();return;}
- const info=residenceData(x,y),next=HOUSE_UPGRADES[info.level],working=activeConstruction(info);
+ const info=residenceData(x,y),next=HOUSE_UPGRADES[info.level],newWork=state.buildingWorks?.[x+','+y],working=activeConstruction(info)||isBuildingSite(x,y);
  const title=['Casa simples','Casa familiar','Residência moderna','Condomínio residencial'][info.level];
  $('#residenceTitle').textContent='🏠 '+title;
  let html='<p>Moradores: '+residenceCapacity(x,y)+' · Nível '+(info.level+1)+' / 4</p>';
  if(working){
-  const duration=HOUSE_UPGRADES[info.level].seconds*1000,percent=Math.max(0,Math.min(100,Math.floor(100*(1-(info.readyAt-Date.now())/duration))));
+  const duration=newWork?.durationMs||HOUSE_UPGRADES[info.level].seconds*1000,readyAt=newWork?.readyAt||info.readyAt,percent=Math.max(0,Math.min(100,Math.floor(100*(1-(readyAt-Date.now())/duration))));
   const stages=['Fundação','Estrutura','Acabamento','Finalização'];
-  html+='<p>🏗️ '+stages[Math.min(3,Math.floor(percent/25))]+' · '+percent+'% · Restam '+Math.ceil((info.readyAt-Date.now())/1000)+' segundos.</p><div class="economy-progress" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+percent+'%"></span></div>';
+  html+='<p>🏗️ '+stages[Math.min(3,Math.floor(percent/25))]+' · '+percent+'% · Restam '+Math.ceil((readyAt-Date.now())/1000)+' segundos.</p><div class="economy-progress" role="progressbar" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+percent+'%"></span></div>';
  }else if(!next){
   html+='<p>Residência no nível máximo.</p>';
  }else{
@@ -388,7 +388,7 @@ function closeResidence(){
 function upgradeResidence(){
  if(!selectedResidence)return;
  const {x,y}=selectedResidence,info=residenceData(x,y),next=HOUSE_UPGRADES[info.level];
- if(!next||activeConstruction(info)||state.grid[y]?.[x]!=='house')return;
+ if(!next||activeConstruction(info)||isBuildingSite(x,y)||state.grid[y]?.[x]!=='house')return;
  if(state.money<next.coins||!canAfford(next.items))return renderResidence();
  state.money-=next.coins;
  for(const [id,n] of Object.entries(next.items))state.inventory[id]-=n;
@@ -419,6 +419,22 @@ const CITY_LEVELS=[{population:0,name:'Vila',level:1},{population:40,name:'Distr
 function cityLevel(population){
  return CITY_LEVELS.reduce((result,item)=>population>=item.population?item:result,CITY_LEVELS[0]);
 }
+
+const NEW_BUILD_DURATIONS=Object.freeze({house:35,shop:45,tower:85,factory:60,workshop:50});
+function migrateBuildingWorks(){
+ if(!state.buildingWorks||typeof state.buildingWorks!=='object'||Array.isArray(state.buildingWorks))state.buildingWorks={};
+ const clean={};
+ for(const [key,value] of Object.entries(state.buildingWorks)){
+  const [x,y]=key.split(',').map(Number),kind=state.grid[y]?.[x];
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!NEW_BUILD_DURATIONS[kind])continue;
+  const readyAt=Number(value?.readyAt);
+  if(Number.isFinite(readyAt)&&readyAt>Date.now())clean[key]={readyAt,durationMs:NEW_BUILD_DURATIONS[kind]*1000};
+ }
+ state.buildingWorks=clean;
+}
+migrateBuildingWorks();
+function isBuildingSite(x,y){return (state.buildingWorks?.[x+','+y]?.readyAt||0)>Date.now();}
+
 function migratePublicWorks(){
  if(!state.publicWorks||typeof state.publicWorks!=='object'||Array.isArray(state.publicWorks))state.publicWorks={};
  const clean={};
@@ -432,7 +448,7 @@ function migratePublicWorks(){
 migratePublicWorks();
 function civicServiceCoverage(){
  const houses=[];
- for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(['house','tower'].includes(state.grid[y][x]))houses.push({x,y,demand:state.grid[y][x]==='tower'?30:residenceCapacity(x,y)});
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(['house','tower'].includes(state.grid[y][x])&&!isBuildingSite(x,y))houses.push({x,y,demand:state.grid[y][x]==='tower'?30:residenceCapacity(x,y)});
  const result={};
  for(const [kind,service] of Object.entries(CIVIC_SERVICES)){
   const stations=[];
@@ -658,7 +674,7 @@ function hasRoad(x,y){return DIRS.some(([dx,dy])=>state.grid[y+dy]?.[x+dx]==='ro
 function coverage(){
  if(!networkDirty&&networkCache)return networkCache;
  const grid=state.grid,keys=['power','water','sewage'],maps={},remaining={},buildings=[],sites={power:[],water:[],sewage:[]};
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){const t=grid[y][x];if(keys.includes(t))sites[t].push({x,y});if(['house','tower','shop'].includes(t))buildings.push({x,y,t,demand:t==='tower'?30:t==='house'?8:12});}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const t=grid[y][x];if(keys.includes(t))sites[t].push({x,y});if(['house','tower','shop'].includes(t)&&!isBuildingSite(x,y))buildings.push({x,y,t,demand:t==='tower'?30:t==='house'?8:12});}
  for(const k of keys){
   const q=[],dist=Array.from({length:N},()=>Array(N).fill(Infinity));let head=0;
   for(const plant of sites[k])for(const [dx,dy] of DIRS){const x=plant.x+dx,y=plant.y+dy;if(grid[y]?.[x]==='road'&&dist[y][x]>0){dist[y][x]=0;q.push([x,y]);}}
@@ -967,7 +983,7 @@ function draw(){
  ctx.restore();
  drawRoadNetwork();
  drawTraffic2D();
- const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile&&landUnlocked(x,y))decor(x,y);else if(tile!=='road'&&tile){const publicWork=state.publicWorks?.[x+','+y];if(publicWork?.readyAt>Date.now())drawConstruction2D(x,y,{...publicWork,level:0});else if(tile==='house'&&activeConstruction(residenceData(x,y)))drawConstruction2D(x,y,residenceData(x,y));else structure(x,y,tile);if(tile==='house'){
+ const c=coverage();for(let d=0;d<N*2-1;d++)for(let y=0;y<N;y++){const x=d-y;if(x<0||x>=N)continue;const tile=state.grid[y][x];if(!tile&&landUnlocked(x,y))decor(x,y);else if(tile!=='road'&&tile){const publicWork=state.publicWorks?.[x+','+y]||state.buildingWorks?.[x+','+y];if(publicWork?.readyAt>Date.now())drawConstruction2D(x,y,{...publicWork,level:0});else if(tile==='house'&&activeConstruction(residenceData(x,y)))drawConstruction2D(x,y,residenceData(x,y));else structure(x,y,tile);if(tile==='house'){
  const info=residenceData(x,y),p=project(x,y);
  if(info.level>0||activeConstruction(info)){
   ctx.save();ctx.font=`bold ${Math.max(10,12*zoom)}px system-ui`;ctx.textAlign='center';
@@ -997,6 +1013,7 @@ function clickTile(x,y){
   if(!old){notify('Terreno vazio');return;}
   const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto',factory:'Fábrica',workshop:'Oficina de produção',bus_stop:'Ponto de ônibus',bus_terminal:'Terminal de ônibus',police:'Polícia',school:'Escola',hospital:'Hospital',fire:'Bombeiros'};
   if(['bus_stop','bus_terminal'].includes(old)){const transit=stats().transit;notify('🚏 '+transit.stops+' paradas · '+transit.passengers+' passageiros/dia · '+transit.buses+' ônibus.');return;}
+  if(isBuildingSite(x,y)){notify('🏗️ Obra em andamento: '+Math.ceil((state.buildingWorks[x+','+y].readyAt-Date.now())/1000)+' segundos.');return;}
   if(['factory','workshop'].includes(old)){openEconomy('production',x+','+y);return;}
   if(old==='house'){openResidence(x,y);return;}
   if(CIVIC_SERVICES[old]&&state.publicWorks[x+','+y]?.readyAt>Date.now()){notify('Obra pública: restam '+Math.ceil((state.publicWorks[x+','+y].readyAt-Date.now())/1000)+' segundos.');return;}
@@ -1006,7 +1023,7 @@ function clickTile(x,y){
  if(selected==='bulldoze'){
   if(!old){notify('Não há construção para demolir.');return;}
   if(state.money<cost.bulldoze){notify('Saldo insuficiente para demolir.');return;}
-  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];delete state.residences[x+','+y];delete state.publicWorks[x+','+y];if(state.fireEvents.active?.x===x&&state.fireEvents.active?.y===y)state.fireEvents.active=null;notify('Construção removida.');
+  state.money-=cost.bulldoze;state.grid[y][x]=null;delete state.production[x+','+y];delete state.residences[x+','+y];delete state.publicWorks[x+','+y];delete state.buildingWorks[x+','+y];if(state.fireEvents.active?.x===x&&state.fireEvents.active?.y===y)state.fireEvents.active=null;notify('Construção removida.');
  }else{
   if(old){notify('Terreno ocupado. Selecione outro ou demola primeiro.');return;}
   if(BUILD_UNLOCK[selected]&&stats().cityLevel.level<BUILD_UNLOCK[selected]){notify('Construção desbloqueada no nível '+BUILD_UNLOCK[selected]+'.');return;}
@@ -1014,6 +1031,7 @@ function clickTile(x,y){
   if(['house','tower','shop','power','water','sewage','factory','workshop','police','school','hospital','fire','bus_stop','bus_terminal'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa estar ao lado de uma rua.');return;}
   state.money-=cost[selected];state.grid[y][x]=selected;
   if(CIVIC_SERVICES[selected])state.publicWorks[x+','+y]={readyAt:Date.now()+60000,durationMs:60000};
+  if(NEW_BUILD_DURATIONS[selected]){const durationMs=NEW_BUILD_DURATIONS[selected]*1000;state.buildingWorks[x+','+y]={readyAt:Date.now()+durationMs,durationMs};notify('🏗️ Construção iniciada: '+NEW_BUILD_DURATIONS[selected]+' segundos.');}
   if(UTILITIES[selected])notify(UTILITIES[selected].name+' conectada à rede viária.');
   if(CIVIC_SERVICES[selected])notify('Obra de '+CIVIC_SERVICES[selected].name.toLowerCase()+' iniciada · 60 segundos.');
   if(['factory','workshop'].includes(selected))notify('Instalação construída! Abra Produção para começar.');
@@ -1074,8 +1092,8 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  setMenu(false);
 }));
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
-function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('Obra pública concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}for(const [key,work] of Object.entries(state.buildingWorks)){if(Date.now()>=work.readyAt){delete state.buildingWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('🏗️ Construção concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
