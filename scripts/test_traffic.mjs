@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planTraffic,advanceTraffic,advanceFleet,trafficReport,hasSignal,signalGreen} from '../traffic-routing.js';
+import {planTraffic,advanceTraffic,advanceFleet,transitReport,trafficReport,hasSignal,signalGreen} from '../traffic-routing.js';
 
 const grid=Array.from({length:7},()=>Array(7).fill(null));
 for(let x=1;x<=5;x++)grid[3][x]='road';
@@ -35,8 +35,13 @@ for(let x=1;x<=5;x++)queueGrid[3][x]='road';
 queueGrid[2][1]='house';
 queueGrid[2][2]='house';
 queueGrid[2][5]='shop';
+queueGrid[4][1]='bus_stop';
+queueGrid[4][5]='bus_stop';
 const fleet=planTraffic(queueGrid).map(route=>({route,runtime:{}}));
-assert.ok(fleet.some(a=>a.route.kind==='bus'),'Residential corridors need public transit');
+assert.ok(fleet.some(a=>a.route.kind==='bus'),'Built bus stops must create transit routes');
+assert.ok(transitReport(queueGrid).passengers>0,'Bus stops must serve passengers near homes and destinations');
+const withoutStops=queueGrid.map(row=>row.map(tile=>tile==='bus_stop'?null:tile));
+assert.equal(transitReport(withoutStops).passengers,0,'No passengers without bus stops');
 let queued=0;
 for(let frame=0;frame<800;frame++){
  const positions=advanceFleet(fleet,.05,frame*.05,queueGrid);
