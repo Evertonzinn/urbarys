@@ -46,7 +46,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),metalness:0.02,roughness:.95,normalScale:new THREE.Vector2(.28,.28)}));
  ground.receiveShadow=true;scene.add(ground);
  const built=new THREE.Group();scene.add(built);
- const pbr=(color,rough=.65,metal=.05)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ const materialCache=new Map();const pbr=(color,rough=.65,metal=.05)=>{const key=color+'/'+rough+'/'+metal;if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));return materialCache.get(key);};
  const asphalt=pbr(0x303943,.95),lane=pbr(0xd7c899,.86),locked=pbr(0x455668,.98);
  const roof=pbr(0x4d6570,.73),glass=new THREE.MeshStandardMaterial({color:0x83bcca,metalness:.22,roughness:.18,transparent:true,opacity:.9});
  const utility=pbr(0xf3df9c,.44,.18);
@@ -150,5 +150,5 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;surface.remove();renderer.dispose();ground.geometry.dispose();rainGeo.dispose();}}
+ destroy(){active=false;surface.remove();built.traverse(o=>{if(o.isMesh)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
