@@ -1,4 +1,5 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
+import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b};
@@ -46,6 +47,51 @@ export function createWorld({container,getState,onTile,onMessage}){
  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),metalness:0.02,roughness:.95,normalScale:new THREE.Vector2(.28,.28)}));
  ground.receiveShadow=true;scene.add(ground);
  const built=new THREE.Group();scene.add(built);
+
+ const cityModels=new Map(),modelTasks=new Map(),loader=new GLTFLoader();
+ let catalog={},assetsAlive=true;
+ async function loadCatalog(){
+  try{
+   const response=await fetch('./assets/city3d/catalog.json',{cache:'no-store'});
+   if(!response.ok)return;
+   const value=await response.json();
+   if(!value?.models||typeof value.models!=='object')return;
+   catalog=value.models;
+   for(const files of Object.values(catalog))if(Array.isArray(files))for(const url of files.slice(0,4)){
+    if(typeof url==='string'&&url.startsWith('./assets/city3d/')&&url.endsWith('.glb'))loadModel(url);
+   }
+  }catch(error){console.info('URBARYS: catálogo 3D opcional indisponível');}
+ }
+ function loadModel(url){
+  if(cityModels.has(url)||modelTasks.has(url))return;
+  const promise=loader.loadAsync(url).then(gltf=>{
+   if(!assetsAlive)return;
+   const root=gltf.scene;
+   root.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
+   cityModels.set(url,root);signature='';
+  }).catch(error=>{console.warn('Modelo 3D indisponível',url,error);});
+  modelTasks.set(url,promise);
+ }
+ function attachModel(type,level,x,y,height,pos,h){
+  const paths=catalog[type];
+  if(!Array.isArray(paths)||!paths.length)return false;
+  const url=paths[Math.min(type==='house'?level:0,paths.length-1)];
+  const source=cityModels.get(url);
+  if(!source){loadModel(url);return false;}
+  const clone=source.clone(true);
+  const limits=new THREE.Box3().setFromObject(clone),size=limits.getSize(new THREE.Vector3());
+  if(size.x<.001||size.y<.001||size.z<.001)return false;
+  const factor=Math.min(1.65/size.x,1.65/size.z,Math.max(1,height)/size.y);
+  clone.scale.setScalar(factor);
+  const bbox=new THREE.Box3().setFromObject(clone);
+  const center=bbox.getCenter(new THREE.Vector3());
+  clone.position.set(pos.x-center.x,h+.08-bbox.min.y,pos.z-center.z);
+  clone.userData.catalogModel=true;
+  built.add(clone);
+  return true;
+ }
+ void loadCatalog();
+
  const materialCache=new Map();const pbr=(color,rough=.65,metal=.05)=>{const key=color+'/'+rough+'/'+metal;if(!materialCache.has(key))materialCache.set(key,new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));return materialCache.get(key);};
  const asphalt=pbr(0x303943,.95),lane=pbr(0xd7c899,.86),locked=pbr(0x455668,.98);
  const roof=pbr(0x4d6570,.73),glass=new THREE.MeshStandardMaterial({color:0x83bcca,metalness:.22,roughness:.18,transparent:true,opacity:.9});
@@ -56,7 +102,7 @@ export function createWorld({container,getState,onTile,onMessage}){
  };
  const locate=(x,y)=>({x:-HALF+S*(x+.5),z:-HALF+S*(y+.5)});
  function rebuild(){
-  for(const child of [...built.children]){built.remove(child);child.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
+  for(const child of [...built.children]){built.remove(child);if(!child.userData.catalogModel)child.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
@@ -73,6 +119,7 @@ export function createWorld({container,getState,onTile,onMessage}){
       }
     }continue;}
    const residence=t==='house'?(state.residences?.[x+','+y]?.level||0):0;const tower=t==='tower',level=tower?5:t==='house'?2+residence:1,height=tower?4.6:t==='house'?1.35+residence*.78:t==='shop'?1.15:t==='factory'?1.2:1.6;
+   if(attachModel(t,residence,x,y,height,pos,h))continue;
    const baseY=h+height/2+.07,color=colors[t]||0xbfc5bf;
    box(built,1.4,height,1.35,pbr(color,.62,tower?.19:.04),pos.x,baseY,pos.z);
    box(built,1.48,.12,1.43,roof,pos.x,h+height+.13,pos.z);
@@ -155,5 +202,5 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;surface.remove();built.traverse(o=>{if(o.isMesh)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
+ destroy(){active=false;assetsAlive=false;surface.remove();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
