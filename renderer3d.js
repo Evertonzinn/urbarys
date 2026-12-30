@@ -437,6 +437,18 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
     cylinder.position.set(pos.x-.43,h+height+.58,pos.z-.33);cylinder.castShadow=true;built.add(cylinder);
    }
   }
+  // Pontos editoriais compartilham a mesma referência de terreno e coordenadas.
+  const pinColors={mission:0xe4ae4f,goal:0x9c83e8,spawn:0x62b8e7,alert:0xe77d6b,poi:0x51c7a3};
+  for(const point of state.editor?.points||[]){
+   if(!Number.isInteger(point.x)||!Number.isInteger(point.y)||point.x<0||point.y<0||point.x>=N||point.y>=N)continue;
+   const pos=locate(point.x,point.y),h=elevation(pos.x,pos.z),color=pinColors[point.kind]||0x51c7a3;
+   const marker=new THREE.Group();marker.position.set(pos.x,h+.1,pos.z);
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.75,7),pbr(0x445c68,.62));
+   post.position.y=.42;marker.add(post);
+   const sphere=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color,roughness:.36,emissive:color,emissiveIntensity:.13}));
+   sphere.position.y=.91;sphere.castShadow=true;marker.add(sphere);
+   built.add(marker);
+  }
   // Semáforos compartilhados com a lógica de circulação; criados apenas em cruzamentos.
   const poleMetal=pbr(0x4b5c64,.6,.25);
   for(const road of roadXY)if(hasSignal(grid,road.tx,road.ty)){
@@ -510,7 +522,7 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
    const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
    const publicPhases=Object.entries(state.publicWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/60000)*4))).join(',');
    const buildingPhases=Object.entries(state.buildingWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/(r.durationMs||45000))*4))).join(',');
-   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.zones||[])+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
+   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.editor?.points||[])+'|'+JSON.stringify(state.zones||[])+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=weatherOverride==='auto'?Math.floor(Date.now()/90000)%4:({day:0,sunset:1,night:2,rain:3}[weatherOverride]??0);
