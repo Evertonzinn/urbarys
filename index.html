@@ -1180,13 +1180,13 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundin
 function changeZoom(v){if(threeActive&&renderer3D){renderer3D.zoom(v);return;}zoomAt(v,w/2,h/2);}
 $('#mode3d').addEventListener('click',async()=>{
  const btn=$('#mode3d');if(btn.disabled)return;
- if(threeActive){if(photoMode)togglePhotoMode(false);renderer3D?.destroy();renderer3D=null;threeActive=false;btn.textContent='Visão 3D';return;}
+ if(threeActive){if(photoMode)togglePhotoMode(false);renderer3D?.destroy();renderer3D=null;threeActive=false;btn.textContent='Visão 3D';try{localStorage.setItem('urbarys-view-preference-v1','2d');}catch{}return;}
  btn.disabled=true;btn.textContent='Carregando…';
  try{
   const module=await import('./renderer3d.js');
   renderer3D=module.createWorld({container:stage,getState:()=>state,onTile:(x,y)=>clickTile(x,y),onMessage:notify,isPainting:()=>isZoneTool(selected)});
   renderer3D.setLayer(premiumLayer);renderer3D.setWeather(premiumWeather);
-  threeActive=true;btn.textContent='2D';notify('Visão 3D ativada.');
+  threeActive=true;btn.textContent='2D';try{localStorage.setItem('urbarys-view-preference-v1','3d');}catch{}notify('Visão 3D ativada.');
  }catch(error){
   renderer3D?.destroy();renderer3D=null;threeActive=false;
   btn.textContent='Visão 3D';notify('Não foi possível iniciar o 3D. O mapa 2D continua disponível.');
@@ -1395,6 +1395,8 @@ $('#editorOverview').addEventListener('click',e=>{
 
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateEditor();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}for(const [key,work] of Object.entries(state.buildingWorks)){if(Date.now()>=work.readyAt){delete state.buildingWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('🏗️ Construção concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;growZonedCity();generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
+// O mundo 3D é a apresentação principal; o Canvas 2D permanece como fallback seguro.
+try{if(localStorage.getItem('urbarys-view-preference-v1')!=='2d')requestAnimationFrame(()=>$('#mode3d').click());}catch{requestAnimationFrame(()=>$('#mode3d').click());}
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script></body></html>
