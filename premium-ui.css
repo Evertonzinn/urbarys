@@ -108,3 +108,13 @@ body{background:#0b1422;color:#f3f8fc}
  }
  .app:not(.photo-mode) .controls button{min-height:35px;padding:6px 8px;font-size:11px}
 }
+
+/* A barra superior flutuante sobrepunha Missões e Prefeitura. */
+.app:not(.photo-mode) .civic-trigger{position:fixed;top:95px;left:16px;z-index:24}
+.app:not(.photo-mode) .progress-trigger{position:fixed;top:147px;left:16px;z-index:24}
+.app:not(.photo-mode) .layer-panel{position:fixed;top:146px;right:17px;z-index:25}
+@media(max-width:700px){
+ .app:not(.photo-mode) .civic-trigger{top:71px;left:8px;min-height:36px;padding:7px 9px;font-size:11px}
+ .app:not(.photo-mode) .progress-trigger{top:115px;left:8px;min-height:35px;padding:7px 9px;font-size:11px}
+ .app:not(.photo-mode) .layer-panel{top:115px;right:8px}
+}
