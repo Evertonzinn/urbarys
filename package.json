@@ -1,0 +1,15 @@
+{
+  "name": "urbarys-web",
+  "version": "0.27.0",
+  "private": true,
+  "type": "module",
+  "description": "URBARYS city builder PWA — static production build with local Three.js",
+  "scripts": {
+    "build": "node scripts/build_static.mjs",
+    "test:world": "node scripts/test_world.mjs",
+    "test:all": "node scripts/test_world.mjs && node scripts/test_zoning.mjs && node scripts/test_traffic.mjs && node scripts/test_fire_rules.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}
