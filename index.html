@@ -174,6 +174,7 @@
 </div>
 <h3>Projeto</h3><div class="layer-grid">
 <button type="button" id="projectExport">⬇️ Exportar</button><button type="button" id="projectImport">⬆️ Importar</button>
+<button type="button" id="projectRestore" title="Recuperar backup anterior à importação">↩ Backup</button>
 <button type="button" id="testMode">▶ Testar</button><button type="button" id="missionEditor" title="Criar objetivos, pontos de interesse e feedback">🎯 Editor</button>
 </div><small id="testStatus">O modo teste guarda uma cópia recuperável da cidade antes de começar.</small>
 </aside>
@@ -1279,6 +1280,22 @@ $('#projectExport').addEventListener('click',async()=>{
   const a=document.createElement('a');a.href=url;a.download='urbarys-cidade-dia-'+state.day+'.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Projeto exportado com dados da cidade.');
  }catch(error){console.error(error);notify('Não foi possível exportar o projeto.');}
+});
+$('#projectRestore').addEventListener('click',async()=>{
+ if(playtestSnapshot){notify('Encerre o modo teste antes de restaurar backup.');return;}
+ try{
+  const raw=localStorage.getItem('urbarys-city-preimport-backup-v1');
+  if(!raw){notify('Nenhum backup de importação disponível.');return;}
+  const {serializeProject,parseProject}=await import('./project-io.js');
+  const previous=parseProject(serializeProject(JSON.parse(raw)));
+  if(!confirm('Restaurar a cidade anterior à última importação? O estado atual será guardado no backup.'))return;
+  const current=JSON.stringify(state);
+  state=previous;
+  migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateZones();migrateEditor();migrateProgress();migrateFires();
+  invalidate();save();display();
+  localStorage.setItem('urbarys-city-preimport-backup-v1',current);
+  notify('Cidade restaurada. O backup foi trocado pelo estado anterior.');
+ }catch(error){console.warn('Falha ao restaurar',error);notify('Não foi possível recuperar este backup.');}
 });
 $('#projectImport').addEventListener('click',()=>{
  if(playtestSnapshot){notify('Encerre o modo teste antes de importar uma cidade.');return;}
