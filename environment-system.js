@@ -9,7 +9,7 @@ export function createScenicEnvironment(THREE,scene){
   const dx=(hash2(Math.floor(x*3),Math.floor(z*4),932)-.5)*2.9;
   const dz=(hash2(Math.floor(x*4),Math.floor(z*2),203)-.5)*2.9;
   const xx=x+dx,zz=z+dz;
-  if(!isOutsideCity(xx,zz,7)||Math.abs(xx-riverCenter(zz))<9)continue;
+  if(!isOutsideCity(xx,zz,7)||Math.hypot(xx,zz)>78||Math.abs(xx-riverCenter(zz))<9)continue;
   const h=terrainElevation(xx,zz),slope=Math.abs(terrainElevation(xx+1,zz)-h)+Math.abs(terrainElevation(xx,zz+1)-h);
   const grove=fractalNoise(xx*.7+70,zz*.7-50);
   const n=hash2(Math.floor(x),Math.floor(z),8123);
@@ -49,7 +49,7 @@ export function createScenicEnvironment(THREE,scene){
    const off=side===0?-w:w,k=(i*2+side)*3;
    vertices[k]=x+off;vertices[k+1]=-.91+.035*Math.sin(z*.13);vertices[k+2]=z;
   }
-  if(i<sections){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+  if(i<sections&&Math.hypot(x,z)<86){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
  }
  const waterGeo=new THREE.BufferGeometry();
  waterGeo.setAttribute('position',new THREE.BufferAttribute(vertices,3));waterGeo.setIndex(indices);waterGeo.computeVertexNormals();
