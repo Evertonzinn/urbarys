@@ -8,8 +8,9 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist');
 const three=path.join(root,'node_modules','three');
 const moduleFile=path.join(three,'build','three.module.js');
+const coreFile=path.join(three,'build','three.core.js');
 const addons=path.join(three,'examples','jsm');
-if(!fs.existsSync(moduleFile)||!fs.existsSync(addons)){
+if(!fs.existsSync(moduleFile)||!fs.existsSync(coreFile)||!fs.existsSync(addons)){
  console.error('Dependências ausentes. Execute: npm install --ignore-scripts');
  process.exit(1);
 }
@@ -32,7 +33,12 @@ if(fs.existsSync(path.join(root,'assets'))){
 const vendor=path.join(output,'vendor');
 fs.mkdirSync(vendor,{recursive:true});
 fs.copyFileSync(moduleFile,path.join(vendor,'three.module.js'));
+// Three.js r188: three.module.js imports ./three.core.js. Keep both siblings.
+fs.copyFileSync(coreFile,path.join(vendor,'three.core.js'));
 fs.cpSync(addons,path.join(vendor,'addons'),{recursive:true,force:true});
+for(const required of ['three.module.js','three.core.js','addons/loaders/GLTFLoader.js']){
+ if(!fs.statSync(path.join(vendor,required)).size)throw new Error('Módulo 3D vazio: '+required);
+}
 
 const rendererPath=path.join(output,'renderer3d.js');
 let renderer=fs.readFileSync(rendererPath,'utf8');
@@ -55,7 +61,7 @@ html=html.replace('</head>',`<script type="importmap">
 fs.writeFileSync(indexPath,html);
 const swPath=path.join(output,'sw.js');
 let worker=fs.readFileSync(swPath,'utf8');
-worker=worker.replace("'./renderer3d.js'","'./renderer3d.js','./vendor/three.module.js','./vendor/addons/loaders/GLTFLoader.js'");
+worker=worker.replace("'./renderer3d.js'","'./renderer3d.js','./vendor/three.module.js','./vendor/three.core.js','./vendor/addons/loaders/GLTFLoader.js'");
 fs.writeFileSync(swPath,worker);
 console.log('URBARYS distribuído em ./dist com Three.js local e sem CDN no 3D.');
 console.log('Homologue com: python3 -m http.server 5173 --bind 127.0.0.1 --directory dist');
