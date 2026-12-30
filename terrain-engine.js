@@ -37,7 +37,10 @@ export function terrainElevation(x,z){
  const d=Math.abs(x-riverCenter(z));
  const river=smoothstep(1.7,13.5,d);
  natural=mix(-1.4,natural,river);
- return mix(original,natural,blend);
+ const height=mix(original,natural,blend);
+ // Litoral arredondado longe da cidade: não termina em uma plataforma quadrada.
+ const coast=smoothstep(76,92,Math.hypot(x,z));
+ return mix(height,-2.35,coast);
 }
 export function terrainTint(x,z){
  const h=terrainElevation(x,z),d=Math.abs(x-riverCenter(z));
@@ -50,6 +53,9 @@ export function terrainTint(x,z){
 }
 export function isOutsideCity(x,z,padding=6){
  return Math.max(Math.abs(x),Math.abs(z))>=CITY_HALF+padding;
+}
+export function coastlineRadius(angle){
+ return 89.6+1.55*Math.sin(angle*5.3)+.85*Math.sin(angle*11.1+1.3);
 }
 export function scenicRiverPoint(z){
  return {x:riverCenter(z),y:-.95,z};
