@@ -801,7 +801,7 @@ function renderZoneHud(){
  const names={residential:'Residencial',commercial:'Comercial',industrial:'Industrial'};
  $('#zoneDemandRows').innerHTML=Object.keys(names).map(key=>'<div class="zone-row"><span style="color:'+ZONE_COLORS[key]+'">●</span><span>'+names[key]+'</span><i><em style="width:'+demand.demand[key]+'%;background:'+ZONE_COLORS[key]+'"></em></i><b>'+demand.demand[key]+'%</b></div>').join('');
 }
-function display(){const s=stats();renderZoneHud();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#trafficFlow').textContent=s.traffic.flow+'%';$('#trafficFlow').style.color=s.traffic.congestion>=60?'#ff9a91':s.traffic.congestion>=30?'#f3d28a':'#b5e6c5';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')||state.fireEvents.active?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
+function display(){const s=stats();renderZoneHud();if(!$('#editorPanel').hidden)renderEditorPanel();$('#money').textContent=state.money.toLocaleString('pt-BR');$('#population').textContent=s.population.toLocaleString('pt-BR');$('#happy').textContent=s.happiness+'%';$('#trafficFlow').textContent=s.traffic.flow+'%';$('#trafficFlow').style.color=s.traffic.congestion>=60?'#ff9a91':s.traffic.congestion>=30?'#f3d28a':'#b5e6c5';$('#balance').textContent=(s.balance>=0?'+':'')+s.balance.toLocaleString('pt-BR');$('#balance').style.color=s.balance>=0?'#a4e2bd':'#f9a7a7';$('#day').textContent=state.day;$('#gameDollars').textContent=state.progress.dollars.toLocaleString('pt-BR');$('#premiumBalance').textContent=state.progress.gems.toLocaleString('pt-BR');$('#cityLevel').textContent='Nível '+s.cityLevel.level+' · '+s.cityLevel.name;$('#civicCount').textContent=state.civic.requests.some(x=>x.status==='open')||state.fireEvents.active?'● 1':'';refreshUnlockButtons();for(const k of Object.keys(UTILITIES)){$('#'+k+'stat').textContent=s.servicePercent[k]+'%';$('#'+k+'stat').style.color=s.servicePercent[k]===100?'#a4e2bd':'#ffce80';}}
 let w=0,h=0,dpr=1;const touches=new Map();let pinchDistance=0;function resize(){const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}new ResizeObserver(resize).observe(stage);
 function project(x,y){const a=20*zoom,b=10*zoom;return {x:ox+(x-y)*a,y:oy+(x+y)*b};}
 function unproject(px,py){const a=20*zoom,b=10*zoom,u=(px-ox)/a,v=(py-oy)/b;return {x:Math.floor((u+v)/2),y:Math.floor((v-u)/2)};}
@@ -1107,6 +1107,13 @@ function draw(){
  }
 }
 if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=project(x,y);ctx.save();ctx.font=`${14*zoom}px sans-serif`;ctx.textAlign='center';ctx.fillText('⚠',p.x,p.y-7*zoom);ctx.restore();}}}
+ for(const point of state.editor?.points||[]){
+  const p=project(point.x,point.y),y=p.y-21*zoom;
+  ctx.save();ctx.font=(18*zoom)+'px sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='#0b283a';ctx.shadowBlur=6*zoom;
+  ctx.fillText(({mission:'🎯',goal:'🏁',spawn:'🚩',alert:'⚠️',poi:'📍'}[point.kind]||'📍'),p.x,y);
+  ctx.restore();
+ }
  if(state.fireEvents.active){const fire=state.fireEvents.active,p=project(fire.x,fire.y),pulse=Math.sin(Date.now()/280)*3*zoom;
   ctx.save();ctx.textAlign='center';ctx.font=(24*zoom)+'px sans-serif';ctx.shadowColor='#ff5b22';ctx.shadowBlur=12*zoom;
   ctx.fillText('🔥',p.x,p.y-30*zoom-pulse);ctx.restore();
@@ -1126,6 +1133,12 @@ function clickTile(x,y){
  const old=state.grid[y][x];
  if(isZoneTool(selected)){paintZone(x,y);return;}
  if(selected==='inspect'){
+  const marker=(state.editor?.points||[]).find(p=>p.x===x&&p.y===y);
+  if(marker){
+   if(playtestSnapshot&&!marker.visited){marker.visited=true;save();display();}
+   notify('📍 '+marker.name+(playtestSnapshot?' · objetivo registrado':''));
+   return;
+  }
   if(!old){notify('Terreno vazio');return;}
   const names={road:'Rua',house:'Casa',tower:'Prédio',shop:'Comércio',park:'Parque',power:'Central elétrica',water:'Estação de água',sewage:'Tratamento de esgoto',factory:'Fábrica',workshop:'Oficina de produção',bus_stop:'Ponto de ônibus',bus_terminal:'Terminal de ônibus',police:'Polícia',school:'Escola',hospital:'Hospital',fire:'Bombeiros'};
   if(['bus_stop','bus_terminal'].includes(old)){const transit=stats().transit;notify('🚏 '+transit.stops+' paradas · '+transit.passengers+' passageiros/dia · '+transit.buses+' ônibus.');return;}
@@ -1309,6 +1322,59 @@ function togglePlaytest(){
  }
 }
 $('#testMode').addEventListener('click',togglePlaytest);
+
+const escapeEditorHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderEditorPanel(){
+ if($('#editorPanel').hidden||!missionPlanner)return;
+ const {missions,points,feedback}=state.editor,metric=stats();
+ const sections=[
+  '<h4>🎯 Missões ('+missions.length+')</h4>',
+  ...missions.map(m=>{
+   const current=missionPlanner.editorMissionProgress(m,state,metric),done=current>=m.target;
+   return '<article><span><strong>'+escapeEditorHtml(m.name)+'</strong><small>'+escapeEditorHtml(missionPlanner.EDITOR_TYPES[m.type]||m.type)+' · '+Math.min(current,m.target)+' / '+m.target+(done?' · concluída':'')+'</small></span><button type="button" data-remove-mission="'+escapeEditorHtml(m.id)+'">Excluir</button></article>';
+  }),
+  '<h4>📍 Pontos 3D ('+points.length+')</h4>',
+  ...points.map(p=>'<article><span><strong>'+escapeEditorHtml(p.name)+'</strong><small>'+escapeEditorHtml(missionPlanner.EDITOR_POINT_TYPES[p.kind]||p.kind)+' · ('+p.x+', '+p.y+')'+(p.visited?' · visitado':'')+'</small></span><button type="button" data-remove-point="'+escapeEditorHtml(p.id)+'">Excluir</button></article>'),
+  '<h4>📝 Feedback ('+feedback.length+')</h4>',
+  ...feedback.slice(-5).reverse().map(f=>'<article><span><strong>'+('★'.repeat(f.rating))+'</strong><small>'+escapeEditorHtml(f.comment||'Sem observações')+'</small></span></article>')
+ ];
+ if(!missions.length)sections.splice(1,0,'<div class="empty">Adicione uma missão para o modo teste.</div>');
+ $('#editorOverview').innerHTML=sections.join('');
+}
+$('#missionEditor').addEventListener('click',async()=>{
+ try{
+  if(!missionPlanner){missionPlanner=await import('./mission-editor.js');state.editor=missionPlanner.normalizeEditor(state.editor);}
+  $('#editorPanel').hidden=false;renderEditorPanel();$('#editorClose').focus();
+ }catch(error){console.error(error);notify('Editor de cenários indisponível.');}
+});
+$('#editorClose').addEventListener('click',()=>{$('#editorPanel').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#editorPanel').hidden)$('#editorPanel').hidden=true;});
+$('#editorMissionForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!missionPlanner)return;
+ const form=new FormData(e.currentTarget);
+ state.editor.missions.push({id:'m-'+Date.now().toString(36),name:String(form.get('name')||''),type:String(form.get('type')),target:Number(form.get('target'))});
+ state.editor=missionPlanner.normalizeEditor(state.editor);save();renderEditorPanel();e.currentTarget.reset();notify('Missão personalizada criada.');
+});
+$('#editorPointForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!missionPlanner)return;
+ const form=new FormData(e.currentTarget);
+ state.editor.points.push({id:'p-'+Date.now().toString(36),name:String(form.get('name')||''),kind:String(form.get('kind')),x:Number(form.get('x')),y:Number(form.get('y'))});
+ state.editor=missionPlanner.normalizeEditor(state.editor);save();renderEditorPanel();e.currentTarget.reset();notify('Ponto de interesse adicionado ao mapa.');
+});
+$('#editorFeedbackForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!missionPlanner)return;
+ const form=new FormData(e.currentTarget);
+ state.editor.feedback.push({rating:Number(form.get('rating')),comment:String(form.get('comment')||''),createdAt:new Date().toISOString()});
+ state.editor=missionPlanner.normalizeEditor(state.editor);save();renderEditorPanel();e.currentTarget.reset();notify('Feedback registrado no projeto.');
+});
+$('#editorOverview').addEventListener('click',e=>{
+ const mission=e.target.closest('[data-remove-mission]'),point=e.target.closest('[data-remove-point]');
+ if(mission)state.editor.missions=state.editor.missions.filter(m=>m.id!==mission.dataset.removeMission);
+ else if(point)state.editor.points=state.editor.points.filter(p=>p.id!==point.dataset.removePoint);
+ else return;
+ save();renderEditorPanel();notify('Item removido do editor.');
+});
+
 
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateEditor();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}for(const [key,work] of Object.entries(state.buildingWorks)){if(Date.now()>=work.readyAt){delete state.buildingWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('🏗️ Construção concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;growZonedCity();generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
