@@ -149,10 +149,36 @@
 .zone-row i{height:6px;border-radius:5px;background:#253f4b;overflow:hidden}.zone-row em{display:block;height:100%;border-radius:5px}.zone-row b{text-align:right}.zone-hud small{font-size:10px;color:#d5e2dc;line-height:1.35}
 @media(max-width:700px){.zone-hud{right:8px;bottom:90px;width:210px}}
 </style>
+<link rel="stylesheet" href="./premium-ui.css">
 </head>
 <body><div class="app">
 <header class="top"><div class="brand">🏙️ URBARYS <small>BUILD YOUR WORLD</small></div><div class="stats"><div class="stat">🏗️ Zonas <b id="zoneTotals">R0 C0 I0</b></div><div class="stat">💰 Caixa <b id="money">—</b></div><div class="stat">👥 População <b id="population">—</b></div><div class="stat">🏙️ <b id="cityLevel">Nível 1 · Vila</b></div><div class="stat">😊 Felicidade <b id="happy">—</b></div><div class="stat">🚦 Fluidez <b id="trafficFlow">100%</b></div><div class="stat">📈 Saldo/dia <b id="balance">—</b></div><div class="stat">⚡ Energia <b id="powerstat">—</b></div><div class="stat">💧 Água <b id="waterstat">—</b></div><div class="stat">🚰 Esgoto <b id="sewagestat">—</b></div><div class="stat">💵 Dólares <b id="gameDollars">0</b></div><div class="stat">💎 Cristais <b id="premiumBalance">0</b></div><div class="stat">📅 Dia <b id="day">—</b></div></div></header>
-<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="zone-hud" id="zoneHud" hidden><strong>📊 Demanda urbana</strong><div id="zoneDemandRows"></div><small>Pinte lotes. Novos imóveis surgem junto às ruas conforme a demanda, em dias de simulação.</small></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><button class="progress-trigger" type="button" id="progressOpen">🎯 Missões <strong id="missionsCount"></strong></button><button type="button" class="civic-trigger" id="civicOpen">🏛️ Prefeitura <strong id="civicCount"></strong></button><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
+<main class="workspace" id="workspace"><canvas id="game" aria-label="Mapa interativo de construção de cidade"></canvas><div class="hint"><strong>Construa a cidade do seu jeito.</strong><div id="help">Selecione um item na barra inferior e toque em um terreno vazio. Conecte ruas e construa centrais de energia, água e esgoto ao lado das vias. Serviços possuem alcance e capacidade limitados.</div></div><div class="zone-hud" id="zoneHud" hidden><strong>📊 Demanda urbana</strong><div id="zoneDemandRows"></div><small>Pinte lotes. Novos imóveis surgem junto às ruas conforme a demanda, em dias de simulação.</small></div><div class="climate-widget" id="climateWidget" aria-live="polite"><span id="climateIcon">☀️</span><strong id="climateText">Dia claro</strong><small id="landProgress">484 / 1024 lotes</small></div><button class="progress-trigger" type="button" id="progressOpen">🎯 Missões <strong id="missionsCount"></strong></button><button type="button" class="civic-trigger" id="civicOpen">🏛️ Prefeitura <strong id="civicCount"></strong></button><div class="controls"><button id="mode3d" type="button" aria-label="Alternar visão tridimensional">Visão 3D</button><button id="layersToggle" type="button" aria-expanded="false" aria-controls="layerPanel">◈ Camadas</button><button id="photoMode" type="button" title="Modo foto (P)">📷</button><button id="zoomout" aria-label="Diminuir zoom">−</button><button id="zoomin" aria-label="Aumentar zoom">+</button></div>
+<aside class="layer-panel" id="layerPanel" aria-label="Visualizações de infraestrutura" hidden>
+<h3>Visão urbana</h3>
+<div class="layer-grid" role="group" aria-label="Camada visual">
+<button type="button" data-view-layer="surface" aria-pressed="true">🌍 Superfície</button>
+<button type="button" data-view-layer="power" aria-pressed="false">⚡ Energia</button>
+<button type="button" data-view-layer="water" aria-pressed="false">💧 Água/Esgoto</button>
+<button type="button" data-view-layer="traffic" aria-pressed="false">🚦 Trânsito</button>
+<button type="button" data-view-layer="xray" aria-pressed="false">🩻 Raio-X</button>
+<button type="button" disabled title="Rede de fibra ainda não implementada">📡 Fibra</button>
+</div>
+<small id="layerHelp">As visualizações usam instalações e ruas existentes. O raio-X é um esquema de alcance, não uma rede de tubulações físicas.</small>
+<h3>Clima 3D</h3><div class="weather-tools" role="group" aria-label="Condições de tempo">
+<button type="button" data-weather-mode="auto" aria-pressed="true" title="Automático">◉</button>
+<button type="button" data-weather-mode="day" aria-pressed="false" title="Dia">☀️</button>
+<button type="button" data-weather-mode="sunset" aria-pressed="false" title="Entardecer">🌅</button>
+<button type="button" data-weather-mode="night" aria-pressed="false" title="Noite">🌙</button>
+<button type="button" data-weather-mode="rain" aria-pressed="false" title="Chuva">🌧️</button>
+</div>
+<h3>Projeto</h3><div class="layer-grid">
+<button type="button" id="projectExport">⬇️ Exportar</button><button type="button" id="projectImport">⬆️ Importar</button>
+<button type="button" id="testMode">▶ Testar</button><button type="button" id="missionEditor" disabled title="Editor de missões personalizadas: etapa seguinte">🎯 Editor</button>
+</div><small id="testStatus">O modo teste guarda uma cópia recuperável da cidade antes de começar.</small>
+</aside>
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+<button type="button" class="photo-exit" id="photoExit" hidden>✕ Sair do modo foto (P)</button><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
  <div class="build-head"><div class="build-title">🏗️ Construir <span class="build-choice" id="currentTool">· Rua selecionada</span></div><div class="drawer-actions"><button class="production-open" id="economyOpen" type="button">📦 Produção</button><button class="secondary" id="pause">⏸ Pausar</button><button class="secondary" id="reset">Nova cidade</button></div><button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="toolList">Ferramentas ▴</button></div>
  <div class="tool-list" id="toolList" aria-label="Itens para construir"><button class="tool" data-category="zoneamento" data-tool="zone_residential"><strong>🟩 Residencial</strong><small>Pinte bairros habitacionais · sem custo</small></button><button class="tool" data-category="zoneamento" data-tool="zone_commercial"><strong>🟦 Comercial</strong><small>Pinte lojas e empregos · sem custo</small></button><button class="tool" data-category="zoneamento" data-tool="zone_industrial"><strong>🟨 Industrial</strong><small>Pinte fábricas e produção · sem custo</small></button><button class="tool" data-category="zoneamento" data-tool="zone_erase"><strong>🧽 Remover zona</strong><small>Limpa o zoneamento sem demolir edifícios</small></button><button class="tool active" data-category="vias" data-tool="road"><strong>🛣️ Rua</strong><small>💰 80</small></button><button class="tool" data-category="moradias" data-tool="house"><strong>🏠 Casa</strong><small>💰 350 · +8 moradores</small></button><button class="tool" data-category="moradias" data-tool="tower"><strong>🏢 Prédio</strong><small>💰 1.200 · +30 moradores</small></button><button class="tool" data-category="comercio" data-tool="shop"><strong>🏪 Comércio</strong><small>💰 650 · empregos</small></button><button class="tool" data-category="lazer" data-tool="park"><strong>🌳 Parque</strong><small>💰 250 · felicidade</small></button><button class="tool" data-category="servicos" data-tool="power"><strong>⚡ Energia</strong><small>💰 1.500 · 220 unidades</small></button><button class="tool" data-category="servicos" data-tool="water"><strong>💧 Água</strong><small>💰 1.200 · 180 unidades</small></button><button class="tool" data-category="servicos" data-tool="sewage"><strong>🚰 Esgoto</strong><small>💰 1.400 · 180 unidades</small></button><button class="tool" data-category="vias" data-tool="bus_terminal"><strong>🚌 Terminal</strong><small>💰 1.900 · nível 3</small></button><button class="tool" data-category="vias" data-tool="bus_stop"><strong>🚏 Ponto de ônibus</strong><small>💰 320 · nível 2</small></button><button class="tool" data-category="servicos" data-tool="police"><strong>🚓 Polícia</strong><small>💰 1.800 · segurança</small></button><button class="tool" data-category="servicos" data-tool="school"><strong>🏫 Escola</strong><small>💰 1.500 · nível 3</small></button><button class="tool" data-category="servicos" data-tool="hospital"><strong>🏥 Hospital</strong><small>💰 2.400 · nível 4</small></button><button class="tool" data-category="servicos" data-tool="fire"><strong>🚒 Bombeiros</strong><small>💰 2.100 · nível 3</small></button><button class="tool" data-category="industria" data-tool="factory"><strong>🏭 Fábrica</strong><small>💰 900 · matérias-primas</small></button><button class="tool" data-category="industria" data-tool="workshop"><strong>🧰 Oficina de produção</strong><small>💰 750 · produtos</small></button><button class="tool" data-category="acoes" data-tool="bulldoze"><strong>🚧 Demolir</strong><small>💰 50</small></button><button class="tool" data-category="acoes" data-tool="inspect"><strong>🔍 Inspecionar</strong><small>Sem custo</small></button></div>
@@ -218,9 +244,12 @@ function spriteDraw(id,cx,baseline,width,height,mirrorX=1,mirrorY=1){
 }
 
 const $=s=>document.querySelector(s);let renderer3D=null,threeActive=false;let state,selected='road',zoom=1,ox=0,oy=0,hover=null,paused=false,ticks=0,last=performance.now(),pointer=null,drag=false,toastTimer;
+let premiumLayer='surface',premiumWeather='auto',photoMode=false,playtestSnapshot=null;
 function init(){const grid=Array.from({length:N},()=>Array(N).fill(null));for(let x=8;x<=13;x++)grid[11][x]='road';grid[10][10]='house';grid[10][12]='house';grid[12][11]='park';return {grid,money:11000,day:1,utilityGrantV3:true,unlockedRegions:[]};}
 function safeLoad(){
  try{
+  const pending=localStorage.getItem('urbarys-playtest-backup-v1');
+  if(pending){localStorage.setItem(KEY,pending);localStorage.removeItem('urbarys-playtest-backup-v1');}
   const o=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('cidade-viva-v1'));
   if(!o||!Array.isArray(o.grid)||!Number.isFinite(o.money)||!Number.isFinite(o.day))return init();
   const length=o.grid.length;
@@ -1073,6 +1102,7 @@ if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=p
  renderClimate();ctx.restore();
 }
 function clickTile(x,y){
+ if(photoMode)return;
  if(x<0||y<0||x>=N||y>=N)return;
  if(isZoneTool(selected)&&!landUnlocked(x,y))return;
  const region=regionAt(x,y);if(region&&!landUnlocked(x,y)){unlockLand(region);return;}
@@ -1119,11 +1149,12 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundin
 function changeZoom(v){if(threeActive&&renderer3D){renderer3D.zoom(v);return;}zoomAt(v,w/2,h/2);}
 $('#mode3d').addEventListener('click',async()=>{
  const btn=$('#mode3d');if(btn.disabled)return;
- if(threeActive){renderer3D?.destroy();renderer3D=null;threeActive=false;btn.textContent='Visão 3D';return;}
+ if(threeActive){if(photoMode)togglePhotoMode(false);renderer3D?.destroy();renderer3D=null;threeActive=false;btn.textContent='Visão 3D';return;}
  btn.disabled=true;btn.textContent='Carregando…';
  try{
   const module=await import('./renderer3d.js');
   renderer3D=module.createWorld({container:stage,getState:()=>state,onTile:(x,y)=>clickTile(x,y),onMessage:notify,isPainting:()=>isZoneTool(selected)});
+  renderer3D.setLayer(premiumLayer);renderer3D.setWeather(premiumWeather);
   threeActive=true;btn.textContent='2D';notify('Visão 3D ativada.');
  }catch(error){
   renderer3D?.destroy();renderer3D=null;threeActive=false;
