@@ -1098,7 +1098,8 @@ function clickTile(x,y){
   if(state.money<cost[selected]){notify('Saldo insuficiente para essa construção.');return;}
   if(['house','tower','shop','power','water','sewage','factory','workshop','police','school','hospital','fire','bus_stop','bus_terminal'].includes(selected)&&!hasRoad(x,y)){notify('Essa construção precisa estar ao lado de uma rua.');return;}
   state.money-=cost[selected];state.grid[y][x]=selected;
-  if(selected==='road'||selected==='park'||(state.zones[y][x]&&ZONE_TOOLS['zone_'+state.zones[y][x]]!==state.zones[y][x]))state.zones[y][x]=null;
+  const matchingZone={house:'residential',tower:'residential',shop:'commercial',factory:'industrial',workshop:'industrial'}[selected];
+  if(state.zones[y][x]&&state.zones[y][x]!==matchingZone)state.zones[y][x]=null;
   if(CIVIC_SERVICES[selected])state.publicWorks[x+','+y]={readyAt:Date.now()+60000,durationMs:60000};
   if(NEW_BUILD_DURATIONS[selected]){const durationMs=NEW_BUILD_DURATIONS[selected]*1000;state.buildingWorks[x+','+y]={readyAt:Date.now()+durationMs,durationMs};notify('🏗️ Construção iniciada: '+NEW_BUILD_DURATIONS[selected]+' segundos.');}
   if(UTILITIES[selected])notify(UTILITIES[selected].name+' conectada à rede viária.');
@@ -1107,7 +1108,12 @@ function clickTile(x,y){
  }
  invalidate();save();display();
 }
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);pointer=null;drag=true;return;}pointer={x:e.clientX,y:e.clientY,ox,oy};drag=false;});canvas.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0){const r=canvas.getBoundingClientRect();zoomAt(d/pinchDistance,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}pinchDistance=d;drag=true;return;}const r=canvas.getBoundingClientRect();hover=unproject(e.clientX-r.left,e.clientY-r.top);if(pointer){let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>8)drag=true;if(drag){ox=pointer.ox+dx;oy=pointer.oy+dy;}}});canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(touches.size<2)pinchDistance=0;if(pointer&&!drag){const r=canvas.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);clickTile(p.x,p.y);}pointer=null;});canvas.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);pinchDistance=0;pointer=null;});function zoomAt(factor,cx,cy){const next=Math.max(.5,Math.min(2.8,zoom*factor));const ratio=next/zoom;ox=cx+(ox-cx)*ratio;oy=cy+(oy-cy)*ratio;zoom=next;}
+let paintingZone=false;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);paintingZone=false;pointer=null;drag=true;return;}if(isZoneTool(selected)){
+ const bounds=canvas.getBoundingClientRect(),tile=unproject(e.clientX-bounds.left,e.clientY-bounds.top);
+ paintingZone=true;pointer=null;drag=false;clickTile(tile.x,tile.y);return;
+}
+pointer={x:e.clientX,y:e.clientY,ox,oy};drag=false;});canvas.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0){const r=canvas.getBoundingClientRect();zoomAt(d/pinchDistance,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);}pinchDistance=d;drag=true;return;}const r=canvas.getBoundingClientRect();hover=unproject(e.clientX-r.left,e.clientY-r.top);if(paintingZone&&isZoneTool(selected)&&touches.has(e.pointerId)){clickTile(hover.x,hover.y);return;}if(pointer){let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.abs(dx)+Math.abs(dy)>8)drag=true;if(drag){ox=pointer.ox+dx;oy=pointer.oy+dy;}}});canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(touches.size<2)pinchDistance=0;if(paintingZone){paintingZone=false;pointer=null;return;}if(pointer&&!drag){const r=canvas.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);clickTile(p.x,p.y);}pointer=null;});canvas.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);pinchDistance=0;paintingZone=false;pointer=null;});function zoomAt(factor,cx,cy){const next=Math.max(.5,Math.min(2.8,zoom*factor));const ratio=next/zoom;ox=cx+(ox-cx)*ratio;oy=cy+(oy-cy)*ratio;zoom=next;}
 canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:.89,e.clientX-r.left,e.clientY-r.top);},{passive:false});
 function changeZoom(v){if(threeActive&&renderer3D){renderer3D.zoom(v);return;}zoomAt(v,w/2,h/2);}
 $('#mode3d').addEventListener('click',async()=>{
@@ -1116,7 +1122,7 @@ $('#mode3d').addEventListener('click',async()=>{
  btn.disabled=true;btn.textContent='Carregando…';
  try{
   const module=await import('./renderer3d.js');
-  renderer3D=module.createWorld({container:stage,getState:()=>state,onTile:(x,y)=>clickTile(x,y),onMessage:notify});
+  renderer3D=module.createWorld({container:stage,getState:()=>state,onTile:(x,y)=>clickTile(x,y),onMessage:notify,isPainting:()=>isZoneTool(selected)});
   threeActive=true;btn.textContent='2D';notify('Visão 3D ativada.');
  }catch(error){
   renderer3D?.destroy();renderer3D=null;threeActive=false;
@@ -1160,6 +1166,7 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  document.querySelectorAll('[data-tool]').forEach(t=>t.classList.toggle('active',t===b));
  $('#currentTool').textContent='· '+b.querySelector('strong').textContent.trim()+' selecionado';
  renderZoneHud();
+ $('#help').textContent=isZoneTool(selected)?'Arraste sobre os lotes para zonear. Zonas vazias acessíveis por ruas se desenvolvem conforme a demanda. Para mover o mapa, selecione outra ferramenta.':'Selecione um item e toque no mapa. Conecte ruas e serviços para desenvolver sua cidade.';
  setMenu(false);
 }));
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
