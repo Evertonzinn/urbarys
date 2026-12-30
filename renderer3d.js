@@ -31,9 +31,10 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c7d1);
  scene.fog=new THREE.FogExp2(0xa5c7d1,.011);
  const camera=new THREE.PerspectiveCamera(48,1,.1,700);
- const target=new THREE.Vector3(0,0,0);
- camera.position.set(55,75,75);camera.lookAt(target);
- const orbit={yaw:Math.atan2(55,75),pitch:Math.atan2(75,Math.hypot(55,75)),dist:Math.hypot(55,75,75)};
+ const target=new THREE.Vector3(-9,0,-9);
+ // Enquadramento urbano: mais próximo da cidade inicial, sem perder navegação pelo mundo.
+ camera.position.set(23,39,36);camera.lookAt(target);
+ const orbit={yaw:Math.atan2(32,45),pitch:Math.atan2(39,Math.hypot(32,45)),dist:Math.hypot(32,39,45)};
  function positionCamera(){const cp=Math.cos(orbit.pitch);camera.position.set(target.x+orbit.dist*Math.sin(orbit.yaw)*cp,target.y+orbit.dist*Math.sin(orbit.pitch),target.z+orbit.dist*Math.cos(orbit.yaw)*cp);camera.lookAt(target);}
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,MAX_PIXEL_RATIO));
