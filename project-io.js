@@ -1,3 +1,4 @@
+import {normalizeEditor} from './mission-editor.js';
 // URBARYS: JSON interoperável e importação em lista positiva de propriedades.
 export const PROJECT_FORMAT='urbarys-city-v1';
 const SIZE=32;
@@ -58,6 +59,7 @@ export function parseProject(raw){
   progress:{dollars:safeInt(progress.dollars),gems:safeInt(progress.gems),rare:{blueprint:safeInt(progress.rare?.blueprint),alloy:safeInt(progress.rare?.alloy)},claimed:Array.isArray(progress.claimed)?progress.claimed.filter(v=>typeof v==='string'&&/^[a-z_]{1,50}$/.test(v)).slice(0,50):[]},
   fireEvents:{lastDay:safeInt(fire.lastDay),rescued:safeInt(fire.rescued),lost:safeInt(fire.lost),active:incident},
   zoning:{lastGrowthDay:safeInt(input.zoning?.lastGrowthDay),developed:safeInt(input.zoning?.developed)},
+  editor:normalizeEditor(input.editor),
   productionGrantV7:input.productionGrantV7===true,utilityGrantV3:input.utilityGrantV3===true
  };
 }
