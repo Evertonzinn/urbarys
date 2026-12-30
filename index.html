@@ -1074,6 +1074,7 @@ if(['house','tower','shop'].includes(tile)&&!c.operational.has(y*N+x)){const p=p
 }
 function clickTile(x,y){
  if(x<0||y<0||x>=N||y>=N)return;
+ if(isZoneTool(selected)&&!landUnlocked(x,y))return;
  const region=regionAt(x,y);if(region&&!landUnlocked(x,y)){unlockLand(region);return;}
  const old=state.grid[y][x];
  if(isZoneTool(selected)){paintZone(x,y);return;}
