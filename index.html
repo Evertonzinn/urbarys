@@ -174,9 +174,19 @@
 </div>
 <h3>Projeto</h3><div class="layer-grid">
 <button type="button" id="projectExport">⬇️ Exportar</button><button type="button" id="projectImport">⬆️ Importar</button>
-<button type="button" id="testMode">▶ Testar</button><button type="button" id="missionEditor" disabled title="Editor de missões personalizadas: etapa seguinte">🎯 Editor</button>
+<button type="button" id="testMode">▶ Testar</button><button type="button" id="missionEditor" title="Criar objetivos, pontos de interesse e feedback">🎯 Editor</button>
 </div><small id="testStatus">O modo teste guarda uma cópia recuperável da cidade antes de começar.</small>
 </aside>
+<section class="editor-modal" id="editorPanel" role="dialog" aria-modal="true" aria-label="Editor de missões e pontos" hidden>
+ <div class="editor-sheet">
+  <header><div><strong>🎯 Editor de cenários</strong><small>Missões personalizadas, pontos 3D e feedback</small></div><button type="button" id="editorClose" aria-label="Fechar editor">✕</button></header>
+  <div class="editor-forms">
+   <form id="editorMissionForm" class="editor-form"><h3>Nova missão</h3><label>Nome<input name="name" required maxlength="70" placeholder="Ex.: Construir o primeiro bairro"></label><label>Objetivo<select name="type"><option value="population">População</option><option value="money">Caixa municipal</option><option value="roads">Trechos de rua</option><option value="buildings">Edificações</option><option value="points">Pontos visitados</option></select></label><label>Meta<input name="target" type="number" min="1" max="1000000" value="5" required></label><button type="submit">Adicionar missão</button></form>
+   <form id="editorPointForm" class="editor-form"><h3>Novo ponto do mapa</h3><label>Nome<input name="name" required maxlength="64" placeholder="Ex.: Centro da cidade"></label><label>Tipo<select name="kind"><option value="poi">Interesse</option><option value="spawn">Ponto inicial</option><option value="mission">Missão</option><option value="goal">Objetivo</option><option value="alert">Alerta</option></select></label><div class="editor-coords"><label>X<input name="x" type="number" min="0" max="31" value="10" required></label><label>Y<input name="y" type="number" min="0" max="31" value="10" required></label></div><button type="submit">Adicionar ponto 3D</button></form>
+   <form id="editorFeedbackForm" class="editor-form"><h3>Feedback do teste</h3><label>Nota<select name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label><label>Observação<textarea name="comment" maxlength="500" rows="3" placeholder="Bugs, melhorias, equilíbrio..."></textarea></label><button type="submit">Registrar feedback</button></form>
+  </div><div id="editorOverview" class="editor-overview"></div>
+ </div>
+</section>
 <input id="projectFile" type="file" accept=".json,application/json" hidden>
 <button type="button" class="photo-exit" id="photoExit" hidden>✕ Sair do modo foto (P)</button><div role="status" aria-live="polite" class="toast" id="toast"></div></main>
 <nav class="build-menu" id="buildMenu" aria-label="Menu de construção">
@@ -286,6 +296,13 @@ function migrateZones(){
  state.zoning={lastGrowthDay:Number.isSafeInteger(current.lastGrowthDay)?Math.min(state.day,Math.max(0,current.lastGrowthDay)):state.day,developed:Number.isSafeInteger(current.developed)?Math.max(0,current.developed):0};
 }
 migrateZones();
+function migrateEditor(){
+ const editor=state.editor&&typeof state.editor==='object'&&!Array.isArray(state.editor)?state.editor:{};
+ state.editor={missions:Array.isArray(editor.missions)?editor.missions:[],points:Array.isArray(editor.points)?editor.points:[],feedback:Array.isArray(editor.feedback)?editor.feedback:[]};
+}
+migrateEditor();
+let missionPlanner=null;
+import('./mission-editor.js').then(mod=>{missionPlanner=mod;state.editor=mod.normalizeEditor(state.editor);display();}).catch(error=>console.warn('Editor opcional indisponível',error));
 import('./zoning.js').then(mod=>{zonePlanner=mod;display();}).catch(error=>console.error('Zoneamento indisponível:',error));
 // Migração aditiva: preserva lotes e progresso; subsídio uma única vez.
 if(!state.utilityGrantV3){state.money+=6500;state.utilityGrantV3=true;}
@@ -1264,7 +1281,7 @@ $('#projectFile').addEventListener('change',async(event)=>{
   previous=state;
   localStorage.setItem('urbarys-city-preimport-backup-v1',JSON.stringify(state));
   state=data;
-  migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateZones();migrateProgress();migrateFires();
+  migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateZones();migrateEditor();migrateProgress();migrateFires();
   invalidate();save();display();
   notify('Cidade importada. Backup anterior preservado.');
  }catch(error){
@@ -1293,7 +1310,7 @@ function togglePlaytest(){
 }
 $('#testMode').addEventListener('click',togglePlaytest);
 
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateEditor();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}for(const [key,work] of Object.entries(state.buildingWorks)){if(Date.now()>=work.readyAt){delete state.buildingWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('🏗️ Construção concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;growZonedCity();generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
