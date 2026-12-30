@@ -1,5 +1,5 @@
-const CACHE='urbarys-cache-v26';
-const ASSETS=['./','./index.html','./renderer3d.js','./traffic-routing.js','./zoning.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./assets/tiles/terrain-roads.png','./assets/buildings/residential-commercial.png','./assets/utilities/utilities-park-trees.png','./assets/decor/props.png'];
+const CACHE='urbarys-cache-v27';
+const ASSETS=['./','./index.html','./renderer3d.js','./traffic-routing.js','./zoning.js','./terrain-engine.js','./environment-system.js','./infrastructure-layers.js','./mission-editor.js','./project-io.js','./premium-ui.css','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./assets/tiles/terrain-roads.png','./assets/buildings/residential-commercial.png','./assets/utilities/utilities-park-trees.png','./assets/decor/props.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('urbarys-cache-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{if(event.request.method!=='GET')return;event.respondWith(fetch(event.request).then(response=>{if(response.ok&&new URL(event.request.url).origin===self.location.origin){const copy=response.clone();caches.open(CACHE).then(c=>c.put(event.request,copy));}return response;}).catch(()=>caches.match(event.request)));});
