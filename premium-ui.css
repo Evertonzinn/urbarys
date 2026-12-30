@@ -1,0 +1,68 @@
+/* URBARYS — linguagem visual própria para simulador urbano.
+   Complementa estilos existentes sem substituir contratos dos painéis. */
+:root{color-scheme:dark;--ub-bg:rgba(8,18,31,.82);--ub-border:rgba(149,184,199,.24);--ub-glow:0 18px 54px rgba(2,8,17,.5);--ub-cyan:#67d5e5;--ub-gold:#f1c879}
+body{background:#0b1422;color:#f3f8fc}
+.app{isolation:isolate}
+.top{z-index:9;display:flex;flex-wrap:nowrap;min-height:70px;gap:16px;padding:9px 18px;background:linear-gradient(110deg,rgba(9,23,38,.96),rgba(16,41,59,.90));backdrop-filter:blur(18px);border-bottom:1px solid var(--ub-border);box-shadow:0 8px 35px rgba(3,12,23,.34)}
+.brand{display:flex;flex-direction:column;justify-content:center;flex:0 0 auto;font-size:21px;letter-spacing:.06em;color:#f6f9fb;text-shadow:0 1px 10px rgba(99,190,221,.12)}
+.brand small{font-size:9px;letter-spacing:.18em;color:#88c8d4}
+.stats{align-items:center;justify-content:flex-end;display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;scrollbar-width:thin;min-width:0;flex:1;padding:3px 0}
+.stats::-webkit-scrollbar{height:3px}.stats::-webkit-scrollbar-thumb{background:#4b8193;border-radius:4px}
+.stat{flex:0 0 auto;min-width:88px;padding:8px 11px;background:rgba(49,76,95,.25);border:1px solid rgba(122,160,178,.20);border-radius:11px;color:#b2cbd5;font-size:10px;line-height:1.2}
+.stat b{margin-top:4px;font-size:14px;font-weight:760;color:#f3f7fc;letter-spacing:.01em}
+.workspace{background:radial-gradient(ellipse at 50% 42%,#334c55 0%,#142934 70%,#091a25 100%)}
+.hint,.climate-widget,.zone-hud,.civic-trigger,.progress-trigger,.controls button,.layer-panel{background:var(--ub-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--ub-border);box-shadow:var(--ub-glow)}
+.hint{top:auto;bottom:17px;left:16px;max-width:300px;padding:11px 14px;font-size:11px;border-radius:13px;opacity:.92}
+.hint strong{display:block;letter-spacing:.03em;color:#f7d48c}
+.climate-widget{left:auto;right:16px;bottom:15px;font-size:11px}
+.civic-trigger{top:15px;left:16px;color:#f5f6fa;font-weight:700}
+.progress-trigger{top:65px;left:16px;color:#f5f6fa}
+.controls{right:16px;top:15px;gap:6px}
+.controls button{font-weight:750;color:#dceef6;transition:background .18s,border-color .18s,transform .18s}
+.controls button:hover,.layer-panel button:hover{background:rgba(49,86,108,.9);border-color:rgba(115,211,226,.72)}
+.controls button:active{transform:scale(.97)}
+.controls #mode3d{background:linear-gradient(135deg,rgba(67,100,126,.85),rgba(33,66,92,.9));border-color:#7bb6ca;color:#eefbff}
+.layer-panel{position:absolute;right:16px;top:70px;z-index:9;width:223px;padding:13px;border-radius:15px;display:grid;gap:8px;color:#e6f1f6}
+.layer-panel[hidden]{display:none}
+.layer-panel h3{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#8dbcca;margin:0 0 2px}
+.layer-panel .layer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.layer-panel button{border:1px solid rgba(151,187,199,.24);border-radius:9px;padding:8px 6px;min-height:39px;background:rgba(30,55,75,.62);color:#d7eaf0;font-size:11px;font-weight:690}
+.layer-panel button[aria-pressed=true]{background:rgba(53,129,160,.42);border-color:var(--ub-cyan);box-shadow:inset 0 0 0 1px rgba(103,213,229,.25);color:#fff}
+.layer-panel button:disabled{opacity:.4;cursor:not-allowed}
+.layer-panel small{color:#9ebcc7;font-size:10px;line-height:1.45}
+.layer-panel .weather-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.layer-panel .weather-tools button{padding:6px 1px;min-height:31px}
+.layer-panel .weather-tools button[aria-pressed=true]{border-color:var(--ub-gold)}
+.zone-hud{right:16px;bottom:75px;border-radius:15px}
+.build-menu{z-index:8;background:linear-gradient(180deg,rgba(15,34,50,.94),rgba(7,21,36,.98));backdrop-filter:blur(18px);border-top:1px solid rgba(130,173,193,.25);box-shadow:0 -15px 50px rgba(2,9,19,.32)}
+.build-head{padding:9px 16px 7px;min-height:50px}
+.build-title{font-size:12px;letter-spacing:.045em;color:#f6faff}.build-choice{color:#8dd3dd}
+.categories{gap:6px;padding:3px 13px 10px}
+.category{min-height:43px;border-radius:11px;background:rgba(46,78,98,.37);border:1px solid rgba(141,183,201,.21);color:#b8cfda;font-size:12px}
+.category[aria-pressed=true]{background:rgba(47,116,146,.36);border-color:#68cce1;color:#fff}
+.tool-list .tool{background:rgba(36,70,90,.8);border-color:rgba(129,178,194,.30);min-height:58px}
+.tool-list .tool.active{border-color:var(--ub-gold);background:rgba(129,104,56,.4);box-shadow:inset 0 0 0 1px rgba(241,200,121,.32)}
+.menu-toggle,.secondary,.production-open{border-radius:9px}
+.footer{min-height:29px;background:#091a29;z-index:8;opacity:.88}
+.civic-dialog,.progress-sheet,.economy-dialog,.residence-dialog{backdrop-filter:blur(18px);background:linear-gradient(135deg,#152d40,#102131);box-shadow:0 25px 80px rgba(0,0,0,.65)}
+.photo-exit{position:fixed;right:18px;top:18px;z-index:50;background:rgba(8,24,37,.88);border:1px solid #86c7d7;color:white;padding:11px 17px;border-radius:12px}
+.photo-exit[hidden]{display:none}
+.app.photo-mode .top,.app.photo-mode .build-menu,.app.photo-mode .footer,.app.photo-mode .hint,.app.photo-mode .climate-widget,.app.photo-mode .zone-hud,.app.photo-mode .layer-panel,.app.photo-mode .controls,.app.photo-mode .civic-trigger,.app.photo-mode .progress-trigger{display:none!important}
+@media(max-width:920px){
+ .top{min-height:60px;padding:7px 10px;gap:9px}.brand{font-size:16px}.brand small{font-size:8px}
+ .stat{min-width:77px;padding:6px 8px}.stat b{font-size:12px}
+ .hint{display:none}.layer-panel{top:66px;right:8px;width:206px;padding:9px}
+ .controls{right:8px;top:8px}.climate-widget{right:8px;bottom:8px}
+ .categories{padding:0 8px 8px}.category{font-size:11px;min-height:45px}
+ .civic-trigger{left:8px;top:8px}.progress-trigger{left:8px;top:58px}
+}
+@media(max-width:520px){
+ .stats{justify-content:flex-start}
+ .brand{font-size:13px}.brand small{display:none}
+ .build-title{display:none}.build-head{gap:5px;justify-content:space-between}
+ .drawer-actions{gap:3px}
+ .layer-panel{top:54px;right:7px}
+ .category{min-width:60px;padding:6px;font-size:10px}
+ .zone-hud{bottom:64px;right:8px}
+}
+@media(prefers-reduced-motion:reduce){.controls button,.layer-panel button{transition:none}}
