@@ -24,7 +24,7 @@ function textureMaps(){
  const map=make(albedo);map.colorSpace=THREE.SRGBColorSpace;
  return {map,roughnessMap:make(rough),normalMap:make(normal)};
 }
-export function createWorld({container,getState,onTile,onMessage}){
+export function createWorld({container,getState,onTile,onMessage,isPainting}){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c7d1);
  scene.fog=new THREE.FogExp2(0xa5c7d1,.011);
  const camera=new THREE.OrthographicCamera(-29,29,20,-20,.1,500);
@@ -98,6 +98,33 @@ export function createWorld({container,getState,onTile,onMessage}){
   roadTexture.needsUpdate=true;
  }
  const built=new THREE.Group();scene.add(built);
+ // Malha instanciada: milhares de lotes zoneados sem gerar milhares de draw calls.
+ const zoningGeometry=new THREE.PlaneGeometry(1.75,1.75);
+ zoningGeometry.rotateX(-Math.PI/2);
+ const zoningTypes=['residential','commercial','industrial'],zoningMeshes={};
+ for(const [kind,color] of [['residential',0x44bf90],['commercial',0x6eabef],['industrial',0xe0bc72]]){
+  const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.31,depthWrite:false,side:THREE.DoubleSide});
+  const mesh=new THREE.InstancedMesh(zoningGeometry,material,N*N);
+  mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(mesh);zoningMeshes[kind]=mesh;
+ }
+ const zoneTransform=new THREE.Object3D();
+ function rebuildZoning(state,allowed){
+  const counts={residential:0,commercial:0,industrial:0};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const kind=state.zones?.[y]?.[x];
+   if(!Object.prototype.hasOwnProperty.call(zoningMeshes,kind)||state.grid[y]?.[x]!==null||!allowed(x,y))continue;
+   const pos=locate(x,y);
+   zoneTransform.position.set(pos.x,elevation(pos.x,pos.z)+.13,pos.z);
+   zoneTransform.updateMatrix();
+   zoningMeshes[kind].setMatrixAt(counts[kind]++,zoneTransform.matrix);
+  }
+  for(const kind of zoningTypes){
+   const mesh=zoningMeshes[kind];
+   mesh.count=counts[kind];mesh.instanceMatrix.needsUpdate=true;
+  }
+ }
  const trafficGroup=new THREE.Group();scene.add(trafficGroup);
  const incidentGroup=new THREE.Group();scene.add(incidentGroup);
  let incidentKey='',incidentFlame=null;
@@ -314,6 +341,7 @@ export function createWorld({container,getState,onTile,onMessage}){
   const state=getState(),regions=state.unlockedRegions||[];
   const allowed=(x,y)=>x<22&&y<22||x>=22&&y>=22&&regions.includes('southeast')||x>=22&&regions.includes('east')&&y<22||y>=22&&x<22&&regions.includes('north');
   const grid=state.grid;
+  rebuildZoning(state,allowed);
   paintRoads(grid);
   rebuildTraffic(state);
   const roadXY=[];
@@ -322,7 +350,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    if(!allowed(x,y))continue;
    if(t==='road'){roadXY.push({tx:x,ty:y,...pos,h});continue;}
    if(!t||t==='park'){
-    if(!t&&noise(x*13+4,y*17+9)>.91&&x>1&&y>1&&x<N-2&&y<N-2)plantTree(x,y,pos,h);
+    if(!t&&!state.zones?.[y]?.[x]&&noise(x*13+4,y*17+9)>.91&&x>1&&y>1&&x<N-2&&y<N-2)plantTree(x,y,pos,h);
     if(t==='park'){if(attachModel('park',0,x,y,1.3,pos,h))continue;box(built,1.7,.06,1.7,pbr(0x71aa72,.93),pos.x,h+.04,pos.z,false);
       for(const [dx,dz] of [[-.5,-.5],[.5,.5]]){
        box(built,.12,.42,.12,pbr(0x684d38),pos.x+dx,h+.23,pos.z+dz);
@@ -404,16 +432,28 @@ export function createWorld({container,getState,onTile,onMessage}){
   if(!hits.length)return null;const p=hits[0].point;
   return {x:Math.floor((p.x+HALF)/S),y:Math.floor((p.z+HALF)/S)};
  }
- surface.addEventListener('pointerdown',e=>{surface.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false};});
+ surface.addEventListener('pointerdown',e=>{
+  surface.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,moved:false,painted:false,lastTile:''};
+  if(isPainting?.()){
+   const tile=tileAt(e.clientX,e.clientY);
+   if(tile){onTile(tile.x,tile.y);drag.lastTile=tile.x+','+tile.y;drag.painted=true;}
+  }
+ });
  surface.addEventListener('pointermove',e=>{
   if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;
+  if(isPainting?.()){
+   const tile=tileAt(e.clientX,e.clientY),key=tile?tile.x+','+tile.y:'';
+   if(tile&&key!==drag.lastTile){onTile(tile.x,tile.y);drag.lastTile=key;drag.painted=true;}
+   return;
+  }
   const f=42/camera.zoom/Math.max(surface.clientWidth,350);
   const right=new THREE.Vector3().subVectors(camera.position,target);right.y=0;right.normalize();
   const lateral=new THREE.Vector3(right.z,0,-right.x);
   const shift=lateral.multiplyScalar(-dx*f).add(right.multiplyScalar(-dy*f));
   target.add(shift);camera.position.add(shift);camera.lookAt(target);drag.x=e.clientX;drag.y=e.clientY;
  });
- surface.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const tile=tileAt(e.clientX,e.clientY);if(tile)onTile(tile.x,tile.y);}drag=null;});
+ surface.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!drag.painted){const tile=tileAt(e.clientX,e.clientY);if(tile)onTile(tile.x,tile.y);}drag=null;});
  surface.addEventListener('pointercancel',()=>{drag=null;});
  surface.addEventListener('wheel',e=>{e.preventDefault();camera.zoom=Math.max(.55,Math.min(3,camera.zoom*(e.deltaY<0?1.12:.89)));camera.updateProjectionMatrix();},{passive:false});
  const rainPoints=new Float32Array(850*3);
@@ -433,7 +473,7 @@ export function createWorld({container,getState,onTile,onMessage}){
    const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
    const publicPhases=Object.entries(state.publicWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/60000)*4))).join(',');
    const buildingPhases=Object.entries(state.buildingWorks||{}).filter(([key,r])=>r.readyAt>now).map(([key,r])=>key+':'+Math.min(3,Math.floor(Math.max(0,1-(r.readyAt-now)/(r.durationMs||45000))*4))).join(',');
-   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
+   const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.zones||[])+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
    if(next!==signature){signature=next;rebuild();}
   }
   const stage=Math.floor(Date.now()/90000)%4;
@@ -458,6 +498,6 @@ export function createWorld({container,getState,onTile,onMessage}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
+ destroy(){active=false;assetsAlive=false;surface.remove();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
