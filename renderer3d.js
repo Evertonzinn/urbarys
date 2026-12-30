@@ -1,11 +1,13 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
 import {planTraffic,advanceFleet,hasSignal,signalGreen} from './traffic-routing.js';
+import {WORLD_SIZE,terrainElevation,terrainTint} from './terrain-engine.js';
+import {createScenicEnvironment} from './environment-system.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
 const noise=(x,y)=>{let a=Math.sin(x*127.1+y*311.7)*43758.5453;return a-Math.floor(a);};
-const elevation=(x,z)=>Math.sin(x*.13)*.22+Math.cos(z*.16)*.16+Math.sin((x+z)*.27)*.09;
+const elevation=terrainElevation;
 function textureMaps(){
  const n=96,albedo=document.createElement('canvas'),rough=document.createElement('canvas'),normal=document.createElement('canvas');
  for(const c of [albedo,rough,normal]){c.width=n;c.height=n;}
@@ -27,9 +29,11 @@ function textureMaps(){
 export function createWorld({container,getState,onTile,onMessage,isPainting}){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xa5c7d1);
  scene.fog=new THREE.FogExp2(0xa5c7d1,.011);
- const camera=new THREE.OrthographicCamera(-29,29,20,-20,.1,500);
+ const camera=new THREE.PerspectiveCamera(48,1,.1,700);
  const target=new THREE.Vector3(0,0,0);
  camera.position.set(55,75,75);camera.lookAt(target);
+ const orbit={yaw:Math.atan2(55,75),pitch:Math.atan2(75,Math.hypot(55,75)),dist:Math.hypot(55,75,75)};
+ function positionCamera(){const cp=Math.cos(orbit.pitch);camera.position.set(target.x+orbit.dist*Math.sin(orbit.yaw)*cp,target.y+orbit.dist*Math.sin(orbit.pitch),target.z+orbit.dist*Math.cos(orbit.yaw)*cp);camera.lookAt(target);}
  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,MAX_PIXEL_RATIO));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -42,18 +46,24 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
  const sun=new THREE.DirectionalLight(0xfff3d5,3.0);sun.position.set(-35,55,20);sun.castShadow=true;
  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-67;sun.shadow.camera.right=67;sun.shadow.camera.top=67;sun.shadow.camera.bottom=-67;
  sun.shadow.normalBias=.05;scene.add(sun);
- const geometry=new THREE.PlaneGeometry(64,64,128,128);geometry.rotateX(-Math.PI/2);
- const pts=geometry.attributes.position;
- for(let i=0;i<pts.count;i++)pts.setY(i,elevation(pts.getX(i),pts.getZ(i)));
- geometry.computeVertexNormals();
- const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),metalness:0.02,roughness:.95,normalScale:new THREE.Vector2(.28,.28)}));
+ const geometry=new THREE.PlaneGeometry(WORLD_SIZE,WORLD_SIZE,256,256);geometry.rotateX(-Math.PI/2);
+ const pts=geometry.attributes.position,terrainColors=new Float32Array(pts.count*3);
+ for(let i=0;i<pts.count;i++){
+  const x=pts.getX(i),z=pts.getZ(i),h=elevation(x,z),tint=terrainTint(x,z);
+  pts.setY(i,h);terrainColors[i*3]=tint[0];terrainColors[i*3+1]=tint[1];terrainColors[i*3+2]=tint[2];
+ }
+ geometry.setAttribute('color',new THREE.BufferAttribute(terrainColors,3));geometry.computeVertexNormals();
+ const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),vertexColors:true,metalness:0.0,roughness:.97,normalScale:new THREE.Vector2(.22,.22)}));
  ground.receiveShadow=true;scene.add(ground);
+ const scenery=createScenicEnvironment(THREE,scene);
  // Overlay adaptado ao relevo: uma textura viária contínua em vez de 1024 blocos.
  const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=1024;
  const roadContext=roadCanvas.getContext('2d'),roadTexture=new THREE.CanvasTexture(roadCanvas);
  roadTexture.colorSpace=THREE.SRGBColorSpace;
- const roadGeometry=geometry.clone(),roadPositions=roadGeometry.attributes.position;
- for(let i=0;i<roadPositions.count;i++)roadPositions.setY(i,roadPositions.getY(i)+.065);
+ const roadGeometry=new THREE.PlaneGeometry(64,64,128,128);roadGeometry.rotateX(-Math.PI/2);
+ const roadPositions=roadGeometry.attributes.position;
+ for(let i=0;i<roadPositions.count;i++)roadPositions.setY(i,elevation(roadPositions.getX(i),roadPositions.getZ(i))+.065);
+ roadGeometry.computeVertexNormals();
  const roadSurface=new THREE.Mesh(roadGeometry,new THREE.MeshStandardMaterial({map:roadTexture,transparent:true,roughness:.96,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
  roadSurface.renderOrder=2;roadSurface.receiveShadow=true;scene.add(roadSurface);
  function paintRoads(grid){
@@ -434,7 +444,7 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
  }
  surface.addEventListener('pointerdown',e=>{
   surface.setPointerCapture(e.pointerId);
-  drag={x:e.clientX,y:e.clientY,moved:false,painted:false,lastTile:''};
+  drag={x:e.clientX,y:e.clientY,button:e.button,moved:false,painted:false,lastTile:''};
   if(isPainting?.()){
    const tile=tileAt(e.clientX,e.clientY);
    if(tile){onTile(tile.x,tile.y);drag.lastTile=tile.x+','+tile.y;drag.painted=true;}
@@ -447,14 +457,16 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
    if(tile&&key!==drag.lastTile){onTile(tile.x,tile.y);drag.lastTile=key;drag.painted=true;}
    return;
   }
-  const f=42/camera.zoom/Math.max(surface.clientWidth,350);
+  if(drag.button===2||e.shiftKey){orbit.yaw-=dx*.006;orbit.pitch=Math.max(.23,Math.min(1.28,orbit.pitch+dy*.005));positionCamera();drag.x=e.clientX;drag.y=e.clientY;return;}
+  const f=orbit.dist*.62/camera.zoom/Math.max(surface.clientWidth,350);
   const right=new THREE.Vector3().subVectors(camera.position,target);right.y=0;right.normalize();
   const lateral=new THREE.Vector3(right.z,0,-right.x);
   const shift=lateral.multiplyScalar(-dx*f).add(right.multiplyScalar(-dy*f));
-  target.add(shift);camera.position.add(shift);camera.lookAt(target);drag.x=e.clientX;drag.y=e.clientY;
+  target.add(shift);target.x=Math.max(-48,Math.min(48,target.x));target.z=Math.max(-48,Math.min(48,target.z));positionCamera();drag.x=e.clientX;drag.y=e.clientY;
  });
  surface.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!drag.painted){const tile=tileAt(e.clientX,e.clientY);if(tile)onTile(tile.x,tile.y);}drag=null;});
  surface.addEventListener('pointercancel',()=>{drag=null;});
+ surface.addEventListener('contextmenu',e=>e.preventDefault());
  surface.addEventListener('wheel',e=>{e.preventDefault();camera.zoom=Math.max(.55,Math.min(3,camera.zoom*(e.deltaY<0?1.12:.89)));camera.updateProjectionMatrix();},{passive:false});
  const rainPoints=new Float32Array(850*3);
  for(let i=0;i<850;i++){rainPoints[i*3]=(noise(i,1)-.5)*64;rainPoints[i*3+1]=2+noise(i,2)*15;rainPoints[i*3+2]=(noise(i,3)-.5)*64;}
@@ -467,7 +479,7 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
   const rect=container.getBoundingClientRect(),sz=Math.round(rect.width)+'x'+Math.round(rect.height);
   if(rect.width>0&&rect.height>0&&sz!==lastSize){
    lastSize=sz;renderer.setSize(rect.width,rect.height,false);const aspect=rect.width/rect.height;
-   camera.left=-25*aspect;camera.right=25*aspect;camera.top=25;camera.bottom=-25;camera.updateProjectionMatrix();
+   camera.aspect=aspect;camera.updateProjectionMatrix();
   }
   if(frame%18===0){const state=getState(),now=Date.now();
    const phases=Object.keys(state.residences||{}).map(key=>{const r=state.residences[key],p=key.split(',').map(Number);return r.readyAt>now?key+':'+constructionPhase(state,p[0],p[1],now):'';}).filter(Boolean).join(',');
@@ -494,10 +506,11 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
   moveTraffic(trafficTime,trafficDelta);
   for(const signal of signalIndicators)signal.mesh.material.color.setHex(signalGreen(getState().grid,signal.x,signal.y,signal.axis,trafficTime)?0x48d18a:0xeb5d57);
   updateIncident(getState(),t);
+  scenery.update(t);
   renderer.render(scene,camera);
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
+ destroy(){active=false;assetsAlive=false;surface.remove();scenery.dispose();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
