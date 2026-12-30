@@ -1201,6 +1201,98 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
  $('#help').textContent=isZoneTool(selected)?'Arraste sobre os lotes para zonear. Zonas vazias acessíveis por ruas se desenvolvem conforme a demanda. Para mover o mapa, selecione outra ferramenta.':'Selecione um item e toque no mapa. Conecte ruas e serviços para desenvolver sua cidade.';
  setMenu(false);
 }));
+
+const premiumHelp={
+ surface:'Mapa principal e construções reais.',
+ power:'Mostra trechos de rua alcançáveis pelas usinas (até 19 vias). Capacidade não incluída nesta visualização.',
+ water:'Alcance viário estimado de água (azul) e esgoto (lilás), sem representar tubulações físicas.',
+ traffic:'Destaca cruzamentos reais com três ou mais braços, sem inventar tráfego medido.',
+ xray:'Esquema de alcance de serviços sobre o terreno transparente. Não é uma rede subterrânea simulada.'
+};
+function setPremiumLayer(layer){
+ if(!renderer3D||!threeActive)return notify('Ative Visão 3D para inspecionar infraestrutura.');
+ if(!renderer3D.setLayer(layer))return;
+ premiumLayer=layer;
+ document.querySelectorAll('[data-view-layer]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.viewLayer===layer)));
+ $('#layerHelp').textContent=premiumHelp[layer];
+}
+function togglePhotoMode(next=!photoMode){
+ if(next&&!threeActive){notify('Ative Visão 3D antes de usar o modo foto.');return;}
+ photoMode=next;
+ document.querySelector('.app').classList.toggle('photo-mode',next);
+ $('#photoExit').hidden=!next;
+ if(next)$('#layerPanel').hidden=true;
+}
+$('#photoMode').addEventListener('click',()=>togglePhotoMode());
+$('#photoExit').addEventListener('click',()=>togglePhotoMode(false));
+document.addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
+ if(event.key.toLowerCase()==='p')togglePhotoMode();
+ if(event.key==='Escape'&&photoMode)togglePhotoMode(false);
+});
+$('#layersToggle').addEventListener('click',()=>{
+ const panel=$('#layerPanel'),open=panel.hidden;
+ panel.hidden=!open;$('#layersToggle').setAttribute('aria-expanded',String(open));
+});
+document.querySelectorAll('[data-view-layer]').forEach(btn=>btn.addEventListener('click',()=>setPremiumLayer(btn.dataset.viewLayer)));
+document.querySelectorAll('[data-weather-mode]').forEach(btn=>btn.addEventListener('click',()=>{
+ const mode=btn.dataset.weatherMode;
+ if(!threeActive){notify('Clima selecionável disponível na Visão 3D.');return;}
+ if(!renderer3D?.setWeather(mode))return;
+ premiumWeather=mode;
+ document.querySelectorAll('[data-weather-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.weatherMode===mode)));
+}));
+$('#projectExport').addEventListener('click',async()=>{
+ try{
+  const {serializeProject}=await import('./project-io.js');
+  const blob=new Blob([serializeProject(state)],{type:'application/json'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='urbarys-cidade-dia-'+state.day+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Projeto exportado com dados da cidade.');
+ }catch(error){console.error(error);notify('Não foi possível exportar o projeto.');}
+});
+$('#projectImport').addEventListener('click',()=>{
+ if(playtestSnapshot){notify('Encerre o modo teste antes de importar uma cidade.');return;}
+ $('#projectFile').click();
+});
+$('#projectFile').addEventListener('change',async(event)=>{
+ const file=event.target.files?.[0];event.target.value='';
+ if(!file)return;
+ let previous=null;
+ try{
+  const {parseProject}=await import('./project-io.js'),data=parseProject(await file.text());
+  if(!confirm('Importar este projeto? Uma cópia da cidade atual será guardada como backup de recuperação.'))return;
+  previous=state;
+  localStorage.setItem('urbarys-city-preimport-backup-v1',JSON.stringify(state));
+  state=data;
+  migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateZones();migrateProgress();migrateFires();
+  invalidate();save();display();
+  notify('Cidade importada. Backup anterior preservado.');
+ }catch(error){
+  if(previous){state=previous;invalidate();save();display();}
+  console.warn('URBARYS: importação rejeitada',error);
+  notify('Importação rejeitada: '+String(error.message||error).slice(0,100));
+ }
+});
+function togglePlaytest(){
+ if(!playtestSnapshot){
+  try{
+   localStorage.setItem('urbarys-playtest-backup-v1',JSON.stringify(state));
+   playtestSnapshot=JSON.parse(JSON.stringify(state));
+  }catch(error){notify('Modo teste indisponível: não foi possível criar backup.');return;}
+  $('#testMode').textContent='↩ Encerrar teste';
+  $('#testStatus').textContent='MODO TESTE: as alterações serão revertidas ao encerrar ou recarregar a página.';
+  notify('Modo teste iniciado. Backup de recuperação criado.');
+ }else{
+  state=playtestSnapshot;playtestSnapshot=null;
+  invalidate();save();display();
+  try{localStorage.removeItem('urbarys-playtest-backup-v1');}catch{}
+  $('#testMode').textContent='▶ Testar';
+  $('#testStatus').textContent='O modo teste preserva o original e restaura o estado ao encerrar.';
+  notify('Modo teste encerrado. Cidade original restaurada.');
+ }
+}
+$('#testMode').addEventListener('click',togglePlaytest);
+
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';};$('#reset').onclick=()=>{if(confirm('Criar uma cidade nova? O progresso atual será substituído.')){state=init();migrateZones();migrateProduction();migrateResidences();migrateCivic();migratePublicWorks();migrateBuildingWorks();migrateProgress();migrateFires();ticks=0;invalidate();save();display();notify('Nova cidade criada.');}};
 function frame(now){if(Math.floor(Date.now()/1000)!==lastResidenceSecond){lastResidenceSecond=Math.floor(Date.now()/1000);finishResidenceUpgrades();let finished=false;for(const [key,work] of Object.entries(state.publicWorks)){if(Date.now()>=work.readyAt){delete state.publicWorks[key];finished=true;}}for(const [key,work] of Object.entries(state.buildingWorks)){if(Date.now()>=work.readyAt){delete state.buildingWorks[key];finished=true;}}if(finished){invalidate();save();display();notify('🏗️ Construção concluída!');}if(selectedResidence)renderResidence();}if($('#economyPanel').classList.contains('open')&&Math.floor(Date.now()/1000)!==productionDisplaySecond){productionDisplaySecond=Math.floor(Date.now()/1000);renderEconomy();}let dt=Math.min(100,now-last);last=now;if(!paused){ticks+=dt;if(ticks>=8000){ticks-=8000;state.money+=stats().balance;state.day++;growZonedCity();generateCivicIssue();runFireEvents();save();display();}}if(!threeActive)draw();requestAnimationFrame(frame);}function center(){zoom=Math.min(1.25,Math.max(.7,w/850));ox=w/2;oy=Math.max(35,h/2-220*zoom);}resize();center();display();save();requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
