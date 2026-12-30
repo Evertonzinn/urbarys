@@ -1,7 +1,7 @@
 import * as THREE from 'https://esm.sh/three@0.188.0';
 import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTFLoader.js';
 import {planTraffic,advanceFleet,hasSignal,signalGreen} from './traffic-routing.js';
-import {WORLD_SIZE,terrainElevation,terrainTint} from './terrain-engine.js';
+import {WORLD_SIZE,terrainElevation,terrainTint,coastlineRadius} from './terrain-engine.js';
 import {createScenicEnvironment} from './environment-system.js';
 import {createInfrastructureView} from './infrastructure-layers.js';
 
@@ -53,9 +53,20 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
   const x=pts.getX(i),z=pts.getZ(i),h=elevation(x,z),tint=terrainTint(x,z);
   pts.setY(i,h);terrainColors[i*3]=tint[0];terrainColors[i*3+1]=tint[1];terrainColors[i*3+2]=tint[2];
  }
- geometry.setAttribute('color',new THREE.BufferAttribute(terrainColors,3));geometry.computeVertexNormals();
+ geometry.setAttribute('color',new THREE.BufferAttribute(terrainColors,3));
+ // Recorta a silhueta exterior em uma costa irregular, sem cortar os 32x32 lotes.
+ const triangleIndices=geometry.getIndex(),shoreTriangles=[];
+ for(let i=0;i<triangleIndices.count;i+=3){
+  const a=triangleIndices.getX(i),b=triangleIndices.getX(i+1),c=triangleIndices.getX(i+2);
+  if([a,b,c].every(j=>Math.hypot(pts.getX(j),pts.getZ(j))<coastlineRadius(Math.atan2(pts.getZ(j),pts.getX(j)))))
+   shoreTriangles.push(a,b,c);
+ }
+ geometry.setIndex(shoreTriangles);geometry.computeVertexNormals();
  const ground=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({...textureMaps(),vertexColors:true,metalness:0.0,roughness:.97,normalScale:new THREE.Vector2(.22,.22)}));
  ground.receiveShadow=true;scene.add(ground);
+ const seaGeometry=new THREE.PlaneGeometry(WORLD_SIZE*4,WORLD_SIZE*4);seaGeometry.rotateX(-Math.PI/2);
+ const seaMaterial=new THREE.MeshStandardMaterial({color:0x316d88,metalness:.16,roughness:.38});
+ const sea=new THREE.Mesh(seaGeometry,seaMaterial);sea.position.y=-2.45;sea.receiveShadow=true;scene.add(sea);
  const scenery=createScenicEnvironment(THREE,scene);
  // Overlay adaptado ao relevo: uma textura viária contínua em vez de 1024 blocos.
  const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=1024;
@@ -529,6 +540,6 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
  getLayer(){return viewLayer;},
  setWeather(next){if(!['auto','day','sunset','night','rain'].includes(next))return false;weatherOverride=next;lastWeather=-1;return true;},
  stats(){return {drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textureCount:renderer.info.memory.textures};},
- destroy(){active=false;assetsAlive=false;surface.remove();infrastructure.dispose();scenery.dispose();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
+ destroy(){active=false;assetsAlive=false;surface.remove();infrastructure.dispose();scenery.dispose();scene.remove(sea);seaGeometry.dispose();seaMaterial.dispose();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
