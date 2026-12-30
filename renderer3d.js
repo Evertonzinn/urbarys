@@ -3,6 +3,7 @@ import {GLTFLoader} from 'https://esm.sh/three@0.188.0/examples/jsm/loaders/GLTF
 import {planTraffic,advanceFleet,hasSignal,signalGreen} from './traffic-routing.js';
 import {WORLD_SIZE,terrainElevation,terrainTint} from './terrain-engine.js';
 import {createScenicEnvironment} from './environment-system.js';
+import {createInfrastructureView} from './infrastructure-layers.js';
 
 const N=32, S=2, HALF=N*S/2, MAX_PIXEL_RATIO=1.5;
 const colors={house:0xd8bc97,tower:0x93bfce,shop:0xe6bd82,power:0xc7a35b,water:0x78c7d9,sewage:0xaf9dce,factory:0xb1b3ae,workshop:0xc8ae8b,police:0x577f9d,school:0xdfbc76,hospital:0xe1e8e5,fire:0xc56353};
@@ -243,6 +244,18 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
   if(shadow){o.castShadow=true;o.receiveShadow=true;}parent.add(o);return o;
  };
  const locate=(x,y)=>({x:-HALF+S*(x+.5),z:-HALF+S*(y+.5)});
+ const infrastructure=createInfrastructureView(THREE,scene,getState,locate,elevation);
+ let weatherOverride='auto',viewLayer='surface';
+ function setViewLayer(next){
+  if(!infrastructure.setLayer(next))return false;
+  viewLayer=next;
+  const xray=next==='xray';
+  ground.material.transparent=xray;ground.material.opacity=xray?.24:1;ground.material.depthWrite=!xray;ground.material.needsUpdate=true;
+  roadSurface.visible=!xray;built.visible=!xray;trafficGroup.visible=!xray;
+  for(const type of zoningTypes)zoningMeshes[type].visible=!xray;
+  return true;
+ }
+
 
 
  function placeBusStop(x,y,pos,h){
@@ -354,6 +367,7 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
   rebuildZoning(state,allowed);
   paintRoads(grid);
   rebuildTraffic(state);
+  infrastructure.redraw();
   const roadXY=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const pos=locate(x,y),h=elevation(pos.x,pos.z),t=grid[y]?.[x];
@@ -488,7 +502,7 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
    const next=JSON.stringify(state.grid)+'|'+JSON.stringify(state.zones||[])+'|'+JSON.stringify(state.residences||{})+'|'+phases+'|'+publicPhases+'|'+buildingPhases+'|'+(state.unlockedRegions||[]).join(',')+'|'+(state.fireEvents?.active?state.fireEvents.active.x+','+state.fireEvents.active.y:'');
    if(next!==signature){signature=next;rebuild();}
   }
-  const stage=Math.floor(Date.now()/90000)%4;
+  const stage=weatherOverride==='auto'?Math.floor(Date.now()/90000)%4:({day:0,sunset:1,night:2,rain:3}[weatherOverride]??0);
   if(stage!==lastWeather){
    lastWeather=stage;const night=stage===2,sunset=stage===1,wet=stage===3;
    hemi.intensity=night?.38:wet?1.05:1.8;
@@ -511,6 +525,10 @@ export function createWorld({container,getState,onTile,onMessage,isPainting}){
  }
  rebuild();requestAnimationFrame(animate);
  return {zoom(factor){camera.zoom=Math.max(.55,Math.min(3,camera.zoom*factor));camera.updateProjectionMatrix();},
- destroy(){active=false;assetsAlive=false;surface.remove();scenery.dispose();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
+ setLayer:setViewLayer,
+ getLayer(){return viewLayer;},
+ setWeather(next){if(!['auto','day','sunset','night','rain'].includes(next))return false;weatherOverride=next;lastWeather=-1;return true;},
+ stats(){return {drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textureCount:renderer.info.memory.textures};},
+ destroy(){active=false;assetsAlive=false;surface.remove();infrastructure.dispose();scenery.dispose();for(const type of zoningTypes){zoningMeshes[type].material.dispose();scene.remove(zoningMeshes[type]);}zoningGeometry.dispose();roadTexture.dispose();roadSurface.material.dispose();roadGeometry.dispose();for(const signal of signalIndicators)signal.mesh.material.dispose();
  trafficGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});trafficGroup.clear();if(incidentFlame)incidentFlame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});incidentGroup.clear();built.traverse(o=>{if(o.isMesh&&!o.parent?.userData.catalogModel)o.geometry.dispose();});for(const m of materialCache.values())m.dispose();for(const m of [roof,glass,utility,asphalt,lane,locked,lampGlass])m.dispose();for(const key of ['map','roughnessMap','normalMap'])ground.material[key]?.dispose();ground.material.dispose();ground.geometry.dispose();rainGeo.dispose();rain.material.dispose();renderer.dispose();}}
 }
