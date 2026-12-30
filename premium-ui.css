@@ -66,3 +66,24 @@ body{background:#0b1422;color:#f3f8fc}
  .zone-hud{bottom:64px;right:8px}
 }
 @media(prefers-reduced-motion:reduce){.controls button,.layer-panel button{transition:none}}
+
+/* Editor de cenários — acessível, separado da HUD */
+.editor-modal[hidden]{display:none!important}
+.editor-modal{position:fixed;inset:0;z-index:56;display:grid;place-items:center;padding:18px;background:rgba(4,12,23,.75);backdrop-filter:blur(10px)}
+.editor-sheet{width:min(890px,100%);max-height:92dvh;overflow:auto;padding:18px;border:1px solid rgba(152,205,219,.38);border-radius:20px;background:linear-gradient(135deg,#173449,#0d2030);box-shadow:0 26px 85px rgba(0,0,0,.65)}
+.editor-sheet header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid rgba(166,204,217,.18)}
+.editor-sheet header strong{display:block;font-size:17px;letter-spacing:.025em}.editor-sheet header small{display:block;margin-top:5px;color:#9bbdc9;font-size:11px}
+.editor-sheet header button,.editor-overview button{background:#254358;border:1px solid #547d8d;border-radius:9px;color:#e6f4f9;padding:6px 10px}
+.editor-forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.editor-form{border:1px solid rgba(124,173,194,.26);background:rgba(24,49,68,.55);border-radius:13px;padding:13px;display:grid;align-content:start;gap:9px}
+.editor-form h3{font-size:13px;color:#cae5ef;margin:0 0 3px}
+.editor-form label{display:grid;gap:4px;color:#a9c8d3;font-size:11px}
+.editor-form input,.editor-form textarea,.editor-form select{min-width:0;width:100%;padding:8px;background:#0c2031;border:1px solid #456d80;color:#f0f7fa;border-radius:8px;font:inherit;font-size:12px}
+.editor-form button{background:#276c8b;border:1px solid #61bfdf;color:#fff;border-radius:9px;padding:9px;font-weight:700;font-size:12px}
+.editor-coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.editor-overview{display:grid;gap:10px;margin-top:16px}
+.editor-overview article{display:flex;justify-content:space-between;gap:9px;padding:9px;border:1px solid rgba(147,190,205,.18);border-radius:9px;background:rgba(15,34,50,.55);font-size:12px}
+.editor-overview article span{min-width:0;overflow-wrap:anywhere}.editor-overview article small{display:block;color:#a7c5cc;margin-top:3px}
+.editor-overview h4{font-size:12px;color:#d7eff6;margin:6px 0 0}
+.editor-overview .empty{color:#9bb3be;font-size:12px}
+@media(max-width:750px){.editor-forms{grid-template-columns:1fr}.editor-modal{padding:6px}.editor-sheet{padding:11px;max-height:95dvh}}
